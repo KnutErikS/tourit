@@ -406,6 +406,13 @@ body.touch-ctl .more-menu .leaflet-bar a:active,body.touch-ctl .more-menu .leafl
 .me{width:20px;height:20px;border-radius:50%;background:#2a7de1;border:3px solid #fff;box-sizing:border-box;
   box-shadow:0 0 0 1px rgba(0,0,0,.25),0 1px 5px rgba(0,0,0,.35);position:relative;cursor:pointer}
 .me::after{content:"";position:absolute;inset:-3px;border-radius:50%;border:2px solid #2a7de1;animation:mepulse 2s ease-out infinite}
+/* With a known heading the dot becomes an arrow (ui/locate.ts rotates .me). */
+.me-arrow{display:none;position:absolute;left:50%;top:50%;width:30px;height:30px;margin:-15px 0 0 -15px;overflow:visible;
+  filter:drop-shadow(0 1px 2.5px rgba(0,0,0,.45))}
+.me-arrow path{fill:#2a7de1;stroke:#fff;stroke-width:2.2;stroke-linejoin:round}
+.me.dir{background:none;border:0;box-shadow:none}
+.me.dir .me-arrow{display:block}
+.me.dir::after{inset:-2px}
 @keyframes mepulse{from{transform:scale(1);opacity:.8}to{transform:scale(2.6);opacity:0}}
 /* ---------- Grab bar for the bottom sheet (phones only) ---------- */
 #grabber{display:none;justify-self:center;width:64px;height:20px;margin:-2px 0 -6px;padding:0;border:0;background:none;cursor:grab}

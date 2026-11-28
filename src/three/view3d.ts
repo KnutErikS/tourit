@@ -14,7 +14,7 @@ import { obsTime, popupHTML } from '../ui/obsHtml';
 import type { ObsKind } from '../types';
 import { map } from '../map';
 import { state } from '../state';
-import { setCompassBearing } from '../ui/compass';
+import { dockUnderCompass, setCompassBearing } from '../ui/compass';
 import { setStatus } from '../ui/status';
 import { $ } from '../util';
 import { count } from '../analytics/count';
@@ -330,6 +330,11 @@ async function create(): Promise<ML.Map> {
     new ml.GeolocateControl({ positionOptions: { enableHighAccuracy: true }, trackUserLocation: true }),
     'top-right',
   );
+  // Same place as the 2D scale bar (map.ts). Measured at the centre: further away the 3D view shrinks distances.
+  const scale = new ml.ScaleControl({ unit: 'metric', maxWidth: 110 });
+  m.addControl(scale, 'bottom-right');
+  const scaleEl = m.getContainer().querySelector<HTMLElement>('.maplibregl-ctrl-scale');
+  if (scaleEl) dockUnderCompass(scaleEl);
   m.on('click', (e) => onPick(L.latLng(e.lngLat.lat, e.lngLat.lng)));
   m.on('rotate', () => setCompassBearing(m.getBearing(), true));
   m.on('error', (e) => console.warn('3D:', e.error?.message ?? e));

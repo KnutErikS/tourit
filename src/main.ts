@@ -63,6 +63,7 @@ import { initHeaderTools, setHeaderTool } from './ui/headerTools';
 import { initSearch } from './ui/search';
 import { expandSheet, halfSheet, initSheet, PHONE, resetSheet } from './ui/sheet';
 import { initLocate, showPositionCoord } from './ui/locate';
+import { initMeasure, refreshMeasure, toggleMeasure } from './ui/measure';
 import { initOffline } from './ui/offlinePage';
 import { reportDemError, setStatus } from './ui/status';
 import { renderSummary } from './ui/summary';
@@ -674,6 +675,7 @@ async function pickPoint(ll: L.LatLng): Promise<void> {
   state.picked = mine;
   state.selected = regionAt(state.regions, ll);
   showCoord('pick', ll.lat, ll.lng, undefined, pointFacts());
+  refreshMeasure();
   setPick3D(ll);
   restyleRegions();
   renderPanels();
@@ -700,6 +702,7 @@ function clearPick(): void {
   state.picked = null;
   clearCoord('pick');
   showPositionCoord();
+  refreshMeasure();
   setPick3D(null);
   restyleRegions();
   renderPanels();
@@ -755,7 +758,8 @@ initRoute();
 initLocate(pickFromPosition);
 init3D(pickPoint);
 initCompass(resetNorth3D, '.leaflet-top.leaflet-right > .leaflet-control');
-initCoords(() => setTab('warn'));
+initCoords(() => setTab('warn'), toggleMeasure);
+initMeasure(isDrawing);
 
 /* Place search: fly there and select the place like a map tap. */
 const SEARCH_ZOOM = 13;

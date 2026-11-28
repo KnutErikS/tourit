@@ -3,6 +3,7 @@ import {
   BASEMAP_ATTRIBUTION, BASEMAP_MAX_NATIVE, BASEMAP_URL,
   SVALBARD_BASEMAP_ATTRIBUTION, SVALBARD_BASEMAP_URL, SVALBARD_BOUNDS, SVALBARD_MAX_NATIVE,
 } from './config';
+import { dockUnderCompass } from './ui/compass';
 
 /** The single Leaflet map instance. Created when this module is first imported. */
 export const map = L.map('map', { zoomControl: false, minZoom: 4, maxZoom: 17, worldCopyJump: false }).setView(
@@ -11,6 +12,11 @@ export const map = L.map('map', { zoomControl: false, minZoom: 4, maxZoom: 17, w
 );
 
 L.control.zoom({ position: 'topright' }).addTo(map);
+
+// Scale bar for a sense of distance: bottom right above the attribution; on phones
+// (where the bottom sheet covers that corner) right under the compass.
+const scale = L.control.scale({ imperial: false, maxWidth: 110, position: 'bottomright' }).addTo(map);
+dockUnderCompass(scale.getContainer()!);
 
 /*
  * Leaflet only re-measures its container on window `resize`. In the iPhone Home Screen

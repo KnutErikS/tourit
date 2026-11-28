@@ -11,6 +11,9 @@ export type CoordSource = 'pick' | 'position';
 let source: CoordSource | null = null;
 let current = '';
 
+const RULER_ICON =
+  '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16.5 16.5 3 21 7.5 7.5 21Z"/><path d="m7 12.5 2 2M10 9.5l2 2M13 6.5l2 2"/></svg>';
+
 const COPY_ICON =
   '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h10"/></svg>';
 
@@ -31,6 +34,7 @@ export function showCoord(src: CoordSource, lat: number, lng: number, accuracy?:
   if (fresh) setOpen(false);
   source = src;
   current = mgrs;
+  el.dataset.src = src;
   el.querySelector('.c-label')!.textContent = src === 'position' ? 'Min posisjon' : 'Valgt punkt';
   el.querySelector('.c-mgrs')!.textContent = mgrs;
   el.querySelector('.c-acc')!.textContent = accuracy != null ? `± ${Math.round(accuracy)} m` : '';
@@ -43,6 +47,11 @@ export function showCoord(src: CoordSource, lat: number, lng: number, accuracy?:
 /** Replace the terrain facts (e.g. once the terrain at the picked point has loaded). */
 export function setCoordInfo(html: string): void {
   $('coord').querySelector('.c-info')!.innerHTML = html;
+}
+
+/** "1,8 km fra deg" for the picked point ('' hides it). */
+export function setCoordDistance(text: string): void {
+  $('coord').querySelector('.c-dist')!.textContent = text;
 }
 
 /**
@@ -120,8 +129,8 @@ async function copy(): Promise<void> {
   }, 1500);
 }
 
-/** `onVerdict`: tap on the verdict (opens the warning for the point). */
-export function initCoords(onVerdict: () => void): void {
+/** `onVerdict`: tap on the verdict (opens the warning for the point). `onMeasure`: the ruler button (ui/measure.ts). */
+export function initCoords(onVerdict: () => void, onMeasure: () => void): void {
   const el = $('coord');
   el.innerHTML = `
     <button type="button" class="c-verdict" title="Åpne skredvarselet for punktet" hidden></button>
@@ -131,8 +140,11 @@ export function initCoords(onVerdict: () => void): void {
       <span class="c-sys">MGRS</span><b class="c-mgrs"></b>${COPY_ICON}
     </button>
     <span class="c-acc"></span>
+    <span class="c-dist"></span>
+    <button type="button" class="c-measure" aria-pressed="false" aria-label="Mål avstand fra punktet" title="Mål avstand fra punktet">${RULER_ICON}</button>
     <button type="button" class="c-close" aria-label="Skjul koordinat" title="Skjul">×</button>`;
   el.querySelector('.c-copy')!.addEventListener('click', () => void copy());
   el.querySelector('.c-close')!.addEventListener('click', () => clearCoord());
+  el.querySelector('.c-measure')!.addEventListener('click', onMeasure);
   el.querySelector('.c-verdict')!.addEventListener('click', onVerdict);
 }

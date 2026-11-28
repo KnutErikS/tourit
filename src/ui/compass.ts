@@ -47,6 +47,26 @@ export function setCompassBearing(b: number, rotatable: boolean): void {
 
 const PHONE = window.matchMedia('(max-width: 640px)');
 
+/*
+ * Phones: the scale bars (2D and 3D) can't sit bottom right, where the bottom
+ * sheet is, so they move into #scale-slot right under the compass and back to
+ * their map corner on larger screens.
+ */
+const docked: { el: HTMLElement; home: HTMLElement }[] = [];
+
+function redock(): void {
+  // Map corners at the bottom stack upwards (first child on top), so a control goes back first.
+  for (const d of docked) PHONE.matches ? $('scale-slot').appendChild(d.el) : d.home.prepend(d.el);
+}
+
+/** Keep `el` (a map control, already in its corner) under the compass on phones. */
+export function dockUnderCompass(el: HTMLElement): void {
+  if (!el.parentElement) return;
+  docked.push({ el, home: el.parentElement });
+  redock();
+}
+PHONE.addEventListener('change', redock);
+
 /**
  * On phones, place the compass right under the lowest visible element matching
  * `anchorSelector` (the map buttons on the right), measured from the live layout
@@ -69,6 +89,10 @@ function placeCompass(anchorSelector: string): void {
   el.style.top = `${Math.round(r.bottom + gap)}px`;
   // Centre the compass under the button.
   el.style.right = `${Math.round(window.innerWidth - (r.left + r.right) / 2 - el.offsetWidth / 2)}px`;
+  // The scale bar under the compass, right-aligned with the buttons.
+  const slot = $('scale-slot');
+  slot.style.top = `${Math.round(r.bottom + gap + el.offsetHeight + 8)}px`;
+  slot.style.right = `${Math.round(window.innerWidth - r.right)}px`;
 }
 
 export function initCompass(onResetNorth: () => void, anchorSelector: string): void {

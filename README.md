@@ -26,7 +26,8 @@ Avalanche terrain map for Norway. A static web app (no backend, no API keys) bui
 - **Sol og dagslys** (Vær tab) – sunrise, sunset and daylight (civil twilight) for the tapped point and date, polar night and midnight sun included, plus when direct sun reaches the point's own slope and 30° slopes of each aspect, with the strongest clear-sky sun in W/m². Includes shadow from the terrain up to 20 km around (when the sun is over the mountains). Computed on the device, so it works for any date; the terrain shadow needs the elevation tiles (online, or a saved area for the nearest 4 km).
 - **Place search** – mountains, peaks, valleys, towns etc. from Kartverket's place-name register. Choosing a hit flies there and selects it.
 - **MGRS** – coordinate of the selected point or your own position (live, with accuracy) in a chip on the map; tap to copy.
-- **Own position** – with accuracy circle and follow mode.
+- **Own position** – with accuracy circle and follow mode; an arrow instead of a dot when the compass (or GPS course while moving) gives a heading.
+- **Scale bar and distances** – a metric scale bar (bottom right; on phones under the compass). From the picked point: hover with a mouse for a dashed line and the distance to the cursor; on touch screens the ruler button in the point chip shows a crosshair mid-map and you pan to measure. With your position on, a dotted blue line and "x km fra deg" in the chip show how far the point is from you (`ui/measure.ts`).
 - **3D view** (needs network) – the same layers on 3D terrain (MapLibre GL). Tap to pick points, rotate, and use the compass to return to north. The 2D map is always north-up.
 - **Saved areas** – download map, steepness and elevation tiles for an area so they load from the device. Manage them behind the download icon.
 - **Phone layout** – the panel is a bottom sheet: drag up for fullscreen, down to hide. The burger brings it back.

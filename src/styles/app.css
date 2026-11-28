@@ -244,6 +244,28 @@ details.ws > div{display:grid;gap:8px;padding-top:8px}
 .pin{width:14px;height:14px;border-radius:50%;background:var(--accent);border:3px solid #fff;box-shadow:0 0 0 1.5px #0b1220,0 2px 6px rgba(0,0,0,.4)}
 /* 2D pin: an invisible finger-sized tap area (main.ts PIN_HIT) with the pin in the middle. */
 .pin-hit{display:grid;place-items:center}
+/* Hover distance from the picked point (ui/measure.ts). */
+.leaflet-tooltip.measure-tip{padding:2px 7px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--fg);
+  font:600 12px var(--f-mono),monospace;box-shadow:var(--shadow);white-space:nowrap;pointer-events:none}
+.leaflet-tooltip.measure-tip::before{display:none}
+/* Touch measuring: crosshair in the middle of the visible map, distance under it. */
+.measure-cross{position:absolute;z-index:650;width:0;height:0;pointer-events:none}
+.measure-cross[hidden]{display:none}
+.measure-cross svg{position:absolute;left:-20px;top:-20px;width:40px;height:40px;overflow:visible;fill:none;stroke:#0b1220;stroke-width:2.5;stroke-linecap:round;
+  filter:drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 1px #fff)}
+.measure-cross circle{fill:#0b1220}
+.measure-cross .mc-label{position:absolute;top:26px;left:0;transform:translateX(-50%);display:flex;align-items:center;gap:2px;padding:2px 2px 2px 9px;
+  border:1px solid var(--line);border-radius:999px;background:var(--panel);color:var(--fg);box-shadow:var(--shadow);white-space:nowrap;pointer-events:auto}
+.measure-cross .mc-dist{font:600 13px var(--f-mono),monospace}
+.measure-cross .mc-x{border:0;background:none;color:var(--muted);font-size:18px;line-height:1;width:28px;height:28px;cursor:pointer}
+/* Point chip: ruler button (touch only: a mouse measures by hovering) and distance from you. */
+#coord .c-measure{display:grid;place-items:center;border:0;background:var(--chip);color:var(--fg);width:30px;height:28px;border-radius:999px;cursor:pointer;padding:0}
+#coord .c-measure svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+#coord .c-measure.on{background:var(--accent);color:#fff}
+#coord:not([data-src="pick"]) .c-measure{display:none}
+@media (hover:hover) and (pointer:fine){#coord .c-measure{display:none}}
+#coord .c-dist{font:600 12px var(--f-mono),monospace;color:var(--fg);white-space:nowrap}
+#coord .c-dist:empty{display:none}
 #hint{position:absolute;z-index:999;right:calc(12px + env(safe-area-inset-right,0px));bottom:calc(28px + env(safe-area-inset-bottom,0px));
   background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:12px;box-shadow:var(--shadow);font-family:var(--f-mono),monospace}
 @media (max-width:640px){
@@ -559,6 +581,16 @@ body.is3d #hint{display:none}
 .ctl3dbar a.ctl3d{font:700 13px/30px var(--f-display),sans-serif;letter-spacing:.03em;color:var(--fg)}
 #map3d .maplibregl-ctrl button.ctl3d{font:700 13px var(--f-display),sans-serif;letter-spacing:.03em;color:var(--fg)}
 #map3d .maplibregl-ctrl-top-right{top:calc(var(--safe-top))}
+/* Scale bar (map.ts, view3d.ts): a light ruler that reads on every basemap. */
+.leaflet-control-scale-line,.maplibregl-ctrl-scale{border:2px solid var(--fg);border-top:0;background:color-mix(in srgb,var(--panel) 80%,transparent);
+  color:var(--fg);font:600 11px var(--f-mono),monospace;line-height:1.5;padding:0 5px;text-shadow:none;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.2);box-sizing:border-box}
+.scale-slot{display:none}
+@media (max-width:640px){
+  .scale-slot{display:flex;flex-direction:column;align-items:flex-end;position:absolute;z-index:999;pointer-events:none}
+  .scale-slot .leaflet-control-scale,.scale-slot .maplibregl-ctrl-scale{margin:0;float:none}
+  /* Both scale bars live here; show the one for the map on screen. */
+  body.is3d .scale-slot .leaflet-control-scale,body:not(.is3d) .scale-slot .maplibregl-ctrl-scale{display:none}
+}
 .maplibregl-popup-content{background:var(--panel);color:var(--fg);border-radius:12px;padding:10px 12px;box-shadow:0 3px 14px rgba(0,0,0,.4);font-family:var(--f-body),sans-serif;min-width:240px}
 .maplibregl-popup-content .thumbs img{width:120px;height:90px}
 .maplibregl-popup-anchor-bottom .maplibregl-popup-tip,.maplibregl-popup-anchor-bottom-left .maplibregl-popup-tip,.maplibregl-popup-anchor-bottom-right .maplibregl-popup-tip{border-top-color:var(--panel)}

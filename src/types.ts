@@ -147,6 +147,8 @@ export interface RegobsAttachment {
 export interface RegobsObs {
   RegId: number;
   DtObsTime: string;
+  /** When it was sent in (later than DtObsTime for a report written afterwards). */
+  DtRegTime?: string;
   ObsLocation?: {
     Latitude?: number;
     Longitude?: number;

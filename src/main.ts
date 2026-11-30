@@ -49,13 +49,14 @@ import { EXTRA_WEBCAMS } from './domain/extraWebcams';
 import { map } from './map';
 import { state, type Sport } from './state';
 import { terrainAt } from './terrain/dem';
-import type { Picked } from './types';
+import type { Picked, Region } from './types';
 import { registerServiceWorker } from './offline/download';
 import { NotStoredError, storedKeys } from './offline/dataCache';
 import { renderDetail } from './ui/detail';
 import { initHistory } from './ui/history';
 import { initSeason } from './ui/season';
 import { initRegionList } from './ui/regionList';
+import { initFavourites } from './ui/favourites';
 import { roseSVG } from './ui/icons';
 import { flyTo3D, focusObs3D, init3D, is3DOpen, resetNorth3D, setPick3D, syncSnow3D, update3D, update3DObs } from './three/view3d';
 import { initCompass } from './ui/compass';
@@ -775,16 +776,27 @@ initCompass(resetNorth3D, '.leaflet-top.leaflet-right > .leaflet-control');
 initCoords(() => setTab('warn'), toggleMeasure);
 initHistory({ onDate: (iso) => go(iso), redraw: () => state.sport === 'ski' && renderPanels() });
 initSeason({ redraw: () => state.sport === 'ski' && renderPanels() });
-initRegionList({
-  redraw: () => state.sport === 'ski' && renderPanels(),
-  // A region from the list: its warning, without a point (a pin elsewhere would be matched against the wrong region).
-  onSelect: (r) => {
-    if (state.picked) clearPick();
-    state.selected = r;
-    restyleRegions();
-    renderPanels();
-    const inset = panelInsets();
-    map.flyToBounds(r.bounds, { paddingTopLeft: [inset.left + 16, 16], paddingBottomRight: [16, inset.bottom + 16] });
+/** A region from the list or the favourites: its warning, without a point (a pin elsewhere would be matched against the wrong region). */
+function selectRegion(r: Region): void {
+  if (state.picked) clearPick();
+  state.selected = r;
+  restyleRegions();
+  renderPanels();
+  const inset = panelInsets();
+  map.flyToBounds(r.bounds, { paddingTopLeft: [inset.left + 16, 16], paddingBottomRight: [16, inset.bottom + 16] });
+}
+const redrawWarn = () => state.sport === 'ski' && renderPanels();
+initRegionList({ redraw: redrawWarn, onSelect: selectRegion });
+/** Zoom a saved place is shown at. */
+const PLACE_ZOOM = 13;
+initFavourites({
+  redraw: redrawWarn,
+  onSelect: selectRegion,
+  onPlace: (p) => {
+    const ll = L.latLng(p.lat, p.lng);
+    resetSheet(); // phones: back to half height so the map is visible
+    flyIntoView(ll, Math.max(map.getZoom(), PLACE_ZOOM));
+    void pickPoint(ll);
   },
 });
 initMeasure(isDrawing);

@@ -5,6 +5,7 @@ import { state } from '../state';
 import type { NveWarningRaw } from '../types';
 import { $, esc, fmtDate, fmtTime, txt } from '../util';
 import { heightSVG, problemIcon, roseSVG } from './icons';
+import { savePlaceHTML, starRegionHTML } from './favourites';
 import { historyHTML } from './history';
 import { listLinkHTML, regionListHTML, showingList } from './regionList';
 import { seasonHTML } from './season';
@@ -49,10 +50,11 @@ export function renderDetail(onOpenObs: (regId: number) => void): void {
   const col = DANGER[lvl];
 
   let html = listLinkHTML() + `<div class="rhead"><div class="badge" style="background:${col};${lvl >= 4 ? 'color:#fff' : ''}">${lvl || '–'}</div>
-    <div><div class="rname">${esc(r.name)}</div><div class="rsub">Faregrad ${lvl ? lvl + ' · ' + DNAME[lvl].toLowerCase() : 'ikke vurdert'} · ${fmtDate(state.date)}${
+    <div><div class="rname">${esc(r.name)} ${starRegionHTML(r)}</div><div class="rsub">Faregrad ${lvl ? lvl + ' · ' + DNAME[lvl].toLowerCase() : 'ikke vurdert'} · ${fmtDate(state.date)}${
       W.PublishTime && lvl ? `<br>Publisert ${esc(fmtTime(W.PublishTime))}${W.Author ? ' av ' + esc(W.Author) : ''}` : ''
     }</div></div></div>`;
   html += pointLine();
+  html += savePlaceHTML();
   html += windLine(r);
   if (txt(W.MainText)) html += `<p class="maintext">${esc(W.MainText)}</p>`;
   if (txt(W.EmergencyWarning)) html += `<div class="alert"><b>Varsel om naturlig utløste skred.</b> ${esc(W.EmergencyWarning)}</div>`;

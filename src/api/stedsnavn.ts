@@ -56,3 +56,14 @@ export async function searchPlaces(text: string, signal: AbortSignal): Promise<P
   if (prefix.length) return prefix;
   return query(`sok=${encodeURIComponent(q)}&fuzzy=true`, signal);
 }
+
+/** Place names within `radius` m of a point, with their distance (for naming a saved place). */
+export async function namesNear(lat: number, lng: number, radius = 1500): Promise<{ name: string; metres: number }[]> {
+  const j = await getJson<{ navn?: { meterFraPunkt?: number; stedsnavn?: { skrivemåte?: string }[] }[] }>(
+    `${STEDSNAVN_API}/punkt?nord=${lat.toFixed(5)}&ost=${lng.toFixed(5)}&koordsys=4258&radius=${radius}&utkoordsys=4258&treffPerSide=20`,
+  );
+  return (j.navn ?? []).flatMap((n) => {
+    const name = n.stedsnavn?.[0]?.skrivemåte, metres = Number(n.meterFraPunkt);
+    return name && Number.isFinite(metres) ? [{ name, metres }] : [];
+  });
+}

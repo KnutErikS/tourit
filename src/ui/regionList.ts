@@ -1,9 +1,10 @@
 import { count } from '../analytics/count';
-import { fetchWarnings } from '../api/nve';
 import { DANGER, DNAME } from '../config';
 import { state } from '../state';
 import type { Region, Warning } from '../types';
 import { $, esc, fmtDate } from '../util';
+import { warningsOn } from './dayWarnings';
+import { favouritesHTML } from './favourites';
 import { addDays, r1, todayIso, weekday } from './format';
 
 /**
@@ -27,22 +28,10 @@ let sort: Sort = 'danger';
 /** The list was opened from a region's warning; it closes again when another region is selected. */
 let openedFor: Region | null | undefined;
 
-const next = new Map<string, Map<number, Warning> | 'loading' | 'failed'>();
-
-/** The next day's warnings, fetched once per date (NVE answers level 0 until it is published). */
-function nextDay(date: string): Map<number, Warning> | null {
+/** The next day's warnings (NVE answers level 0 until it is published). */
+function nextDay(date: string) {
   const d = addDays(date, 1);
-  if (d > addDays(todayIso(), 1)) return null;
-  const got = next.get(d);
-  if (got instanceof Map) return got;
-  if (!got) {
-    next.set(d, 'loading');
-    fetchWarnings(d)
-      .then(({ data }) => next.set(d, data))
-      .catch(() => next.set(d, 'failed'))
-      .finally(() => hooks?.redraw());
-  }
-  return null;
+  return d > addDays(todayIso(), 1) ? null : warningsOn(d, () => hooks?.redraw());
 }
 
 /** Show the list: when nothing is selected, or when opened from a region's warning. */
@@ -96,7 +85,7 @@ export function regionListHTML(): string {
   const summary = rated.length
     ? `${rated.length} regioner varslet · høyeste ${max} ${DNAME[max].toLowerCase()}`
     : 'Ingen regioner har varsel denne dagen.';
-  return `<section class="rl">
+  return `${favouritesHTML()}<section class="rl">
       <div class="surf-top">
         <p class="kicker">Alle regioner · ${esc(fmtDate(date))}</p>
         <label class="ctrl"><span>Sorter</span><select id="rl-sort">

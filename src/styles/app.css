@@ -979,4 +979,8 @@ span.sp-day{display:block;text-align:center}
 .base-choices img{width:64px;height:64px;border-radius:7px;object-fit:cover;background:var(--chip);border:1px solid var(--line)}
 .base-choices button[aria-checked="true"]{border-color:var(--accent)}
 .base-choices button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
-.base-nib{justify-self:start;text-decoration:none;display:inline-flex}
+/* The link sits inside Leaflet's .leaflet-bar, which gives every link there a fixed button size: undo that. */
+.leaflet-bar .base-menu a.base-nib,body.touch-ctl .leaflet-bar .base-menu a.base-nib{display:block;width:auto;height:auto;line-height:1.35;padding:8px 10px;
+  text-align:center;white-space:normal;text-decoration:none;font:500 13px var(--f-body),sans-serif;
+  background:var(--chip);color:var(--fg);border:1px solid var(--line);border-radius:6px}
+.leaflet-bar .base-menu a.base-nib:hover,.leaflet-bar .base-menu a.base-nib:focus-visible{border-color:var(--accent);background:var(--chip)}

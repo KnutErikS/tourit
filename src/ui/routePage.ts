@@ -13,6 +13,7 @@ import { type ProfilePoint, type ProfileStats, TooManyTiles, cumulative, profile
 import type { LatLngTuple } from '../types';
 import { $, esc, fmtDate } from '../util';
 import { infoButton, setInfoExtra } from './toolInfo';
+import { routeCardHTML } from './routeCard';
 import { count } from '../analytics/count';
 
 /**
@@ -368,14 +369,10 @@ function statsHTML(): string {
     : stats
       ? ''
       : `<span class="rt-wait">${esc(elevErr || 'ingen høydedata her')}</span>`;
-  const cell = (label: string, value: string) => `<div><span>${label}</span><b>${value}</b></div>`;
-  return `<div class="rt-stats">
-      ${cell('Lengde', fmtLen(length()))}
-      ${cell('Stigning', stats ? '↑ ' + fmtM(stats.ascent) : '–')}
-      ${cell('Nedstigning', stats ? '↓ ' + fmtM(stats.descent) : '–')}
-      ${cell('Høyeste', stats ? fmtM(stats.max) : '–')}
-      ${cell('Laveste', stats ? fmtM(stats.min) : '–')}
-    </div>${runoutHTML()}${riskHTML()}${elev}${loading ? '' : profileSVG() + riskStrip()}`;
+  const card = routeCardHTML({
+    points, lengthM: length(), stats, terrain, terrainErr: riskErr, runout, runoutErr, risk: terrain && !riskErr ? currentRisk() : [],
+  });
+  return `${card}${elev}${loading ? '' : profileSVG() + riskStrip()}${runoutHTML()}${riskHTML()}`;
 }
 
 function runoutHTML(): string {

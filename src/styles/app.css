@@ -945,3 +945,22 @@ span.sp-day{display:block;text-align:center}
 #coord .c-star.on{color:#b7791f;background:color-mix(in srgb,#e3b341 22%,var(--chip))}
 #coord .c-star[hidden]{display:none}
 #coord:not([data-src="pick"]) .c-star{display:none}
+
+/* Route page: the route card (ui/routeCard.ts) */
+.rt-card{display:grid;gap:8px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.rt-card .rsub,.rt-card .wx-src{margin:0}
+.rt-card-fc{display:flex;gap:8px;align-items:center;margin:0;font-size:13px;line-height:1.35}
+.rt-card-fc.none{color:var(--muted)}
+.rt-card-fc.old{padding:6px 8px;border-radius:8px;background:color-mix(in srgb,#f5cc12 18%,transparent)}
+.rt-card-lv{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:6px;font:700 17px var(--f-display),sans-serif;color:#16202b}
+.rt-card-cells{grid-template-columns:repeat(auto-fit,minmax(74px,1fr))}
+.rt-card-cells b{font-size:15px}
+.rt-card-slope{display:grid;gap:5px}
+.rt-card-head{margin:0;font-size:13px}
+.rt-card-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:var(--chip)}
+.rt-card-bar i{display:block;min-width:2px}
+.rt-card-legend{display:flex;flex-wrap:wrap;gap:4px 12px;margin:0;font-size:11.5px;color:var(--muted)}
+.rt-card-legend span{display:inline-flex;align-items:center;gap:4px}
+.rt-card-legend i{width:10px;height:10px;border-radius:2px;display:inline-block}
+.rt-card-list{margin:0;padding-left:18px;display:grid;gap:3px;font-size:13px;line-height:1.4}
+.rt-card-list li.bad::marker{color:#d92b20}

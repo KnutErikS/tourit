@@ -4,6 +4,7 @@ import {
   ASPECT_MIN_ZOOM, BASEMAP_MAX_NATIVE, BASEMAP_URL, BRATT_MAX_NATIVE, BRATT_TILE_URL, BRATT_UTLOP_TILE_URL, DANGER, DEM_MAX_NATIVE, DNAME, SKRED_MIN_ZOOM,
   SNOW_MAX_NATIVE, TERRAIN_3D_MAX_ZOOM, TERRAIN_3D_URL,
   BASEMAP_ATTRIBUTION, SVALBARD_BASEMAP_ATTRIBUTION, SVALBARD_BASEMAP_URL, SVALBARD_BOUNDS, SVALBARD_MAX_NATIVE,
+  SATELLITE_ATTRIBUTION, SATELLITE_MAX_NATIVE, SATELLITE_URL,
 } from '../config';
 import { isSnowKind, SNOW_ATTRIBUTION, snowTileUrl } from '../layers/snow';
 import { drawAspect } from '../layers/aspect';
@@ -12,7 +13,7 @@ import { KIND_LABEL, images, obsKind } from '../domain/observations';
 import { getDem } from '../terrain/dem';
 import { obsTime, popupHTML } from '../ui/obsHtml';
 import type { ObsKind } from '../types';
-import { map } from '../map';
+import { basemap, map } from '../map';
 import { state } from '../state';
 import { dockUnderCompass, setCompassBearing } from '../ui/compass';
 import { setStatus } from '../ui/status';
@@ -124,6 +125,13 @@ function style(): ML.StyleSpecification {
         maxzoom: BASEMAP_MAX_NATIVE,
         attribution: BASEMAP_ATTRIBUTION,
       },
+      satellite: {
+        type: 'raster',
+        tiles: [SATELLITE_URL],
+        tileSize: 256,
+        maxzoom: SATELLITE_MAX_NATIVE,
+        attribution: SATELLITE_ATTRIBUTION,
+      },
       svalbard: {
         type: 'raster',
         tiles: [SVALBARD_BASEMAP_URL],
@@ -164,8 +172,9 @@ function style(): ML.StyleSpecification {
     },
     layers: [
       { id: 'bg', type: 'background', paint: { 'background-color': '#e9edf1' } },
-      { id: 'topo', type: 'raster', source: 'topo' },
-      { id: 'svalbard', type: 'raster', source: 'svalbard' },
+      { id: 'topo', type: 'raster', source: 'topo', layout: { visibility: vis(basemap() === 'topo') } },
+      { id: 'svalbard', type: 'raster', source: 'svalbard', layout: { visibility: vis(basemap() === 'topo') } },
+      { id: 'satellite', type: 'raster', source: 'satellite', layout: { visibility: vis(basemap() === 'satellite') } },
       { id: 'shade', type: 'hillshade', source: 'shade', paint: { 'hillshade-exaggeration': 0.25 } },
       {
         id: 'bratt',
@@ -218,8 +227,17 @@ export function update3D(): void {
   refreshOverlays();
 }
 
+/** Topo or satellite, as chosen in the Kartlag tab (map.ts). */
+export function syncBasemap3D(): void {
+  if (!m3) return;
+  const sat = basemap() === 'satellite';
+  for (const id of ['topo', 'svalbard']) m3.setLayoutProperty(id, 'visibility', vis(!sat));
+  m3.setLayoutProperty('satellite', 'visibility', vis(sat));
+}
+
 function syncLayers(): void {
   if (!m3) return;
+  syncBasemap3D();
   m3.setLayoutProperty('bratt', 'visibility', vis(checked('l-bratt') && !runoutOn()));
   const steepOpacity = +$<HTMLInputElement>('o-bratt').value;
   m3.setPaintProperty('bratt', 'raster-opacity', steepOpacity);

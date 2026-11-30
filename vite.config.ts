@@ -36,6 +36,7 @@ const HOSTS = {
   nveKart: 'https://kart.nve.no', // seNorge snow maps (WMS)
   openMeteoHistory: 'https://historical-forecast-api.open-meteo.com', // wind before older warning dates
   vegvesenWfs: 'https://ogckart-sn1.atlas.vegvesen.no', // webcam list (WFS)
+  eox: 'https://tiles.maps.eox.at', // satellite base map tiles (Sentinel-2 cloudless); the 3D view fetches them
 };
 
 /**
@@ -71,7 +72,7 @@ function csp(): Plugin {
         "script-src 'self' 'wasm-unsafe-eval'",
         // Leaflet and the app set inline style attributes; CSS can't run code.
         "style-src 'self' 'unsafe-inline'",
-        `img-src 'self' data: blob: ${HOSTS.kartverket} ${HOSTS.npolar} ${HOSTS.nveGis} ${HOSTS.nveKart} ${HOSTS.regobs} ${CAM_IMAGES}`,
+        `img-src 'self' data: blob: ${HOSTS.kartverket} ${HOSTS.npolar} ${HOSTS.nveGis} ${HOSTS.nveKart} ${HOSTS.regobs} ${HOSTS.eox} ${CAM_IMAGES}`,
         `connect-src ${connect.join(' ')}`,
         "font-src 'self'",
         "worker-src 'self' blob:",

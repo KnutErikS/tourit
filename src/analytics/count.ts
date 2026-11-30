@@ -34,6 +34,7 @@ export const EVENTS = {
   'layer-asp': 'Lag: Himmelretning',
   'layer-obs': 'Lag: Observasjoner',
   'layer-cam': 'Lag: Webkamera',
+  'layer-satellite': 'Lag: Satellittkart',
   'point-pick': 'Valgt punkt i kartet',
   'alptruth-tick': 'ALPTRUTh: egen avkrysning',
   '3d-open': '3D-kart åpnet',

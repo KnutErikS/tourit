@@ -964,3 +964,6 @@ span.sp-day{display:block;text-align:center}
 .rt-card-legend i{width:10px;height:10px;border-radius:2px;display:inline-block}
 .rt-card-list{margin:0;padding-left:18px;display:grid;gap:3px;font-size:13px;line-height:1.4}
 .rt-card-list li.bad::marker{color:#d92b20}
+
+/* Kartlag: base map switch (ui/basemap.ts) */
+.base-switch{grid-template-columns:repeat(2,1fr);margin-top:6px}

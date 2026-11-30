@@ -1,6 +1,6 @@
 import * as L from 'leaflet';
 import {
-  BASEMAP_ATTRIBUTION, BASEMAP_MAX_NATIVE, BASEMAP_URL,
+  BASEMAP_ATTRIBUTION, BASEMAP_MAX_NATIVE, BASEMAP_URL, SATELLITE_ATTRIBUTION, SATELLITE_MAX_NATIVE, SATELLITE_URL,
   SVALBARD_BASEMAP_ATTRIBUTION, SVALBARD_BASEMAP_URL, SVALBARD_BOUNDS, SVALBARD_MAX_NATIVE,
 } from './config';
 import { dockUnderCompass } from './ui/compass';
@@ -30,7 +30,7 @@ new ResizeObserver(refit).observe(map.getContainer());
 window.addEventListener('pageshow', refit);
 document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && refit());
 
-L.tileLayer(BASEMAP_URL, {
+const topo = L.tileLayer(BASEMAP_URL, {
   maxZoom: 17,
   maxNativeZoom: BASEMAP_MAX_NATIVE,
   attribution: BASEMAP_ATTRIBUTION,
@@ -38,12 +38,31 @@ L.tileLayer(BASEMAP_URL, {
 
 // Svalbard: Polarinstitutt's map over Kartverket's (which is blank there). `bounds`
 // keeps Leaflet from requesting it anywhere else; sea tiles 404 and show Kartverket below.
-L.tileLayer(SVALBARD_BASEMAP_URL, {
+const svalbard = L.tileLayer(SVALBARD_BASEMAP_URL, {
   maxZoom: 17,
   maxNativeZoom: SVALBARD_MAX_NATIVE,
   bounds: SVALBARD_BOUNDS,
   attribution: SVALBARD_BASEMAP_ATTRIBUTION,
 }).addTo(map);
+
+// Sentinel-2 cloudless (worldwide, Svalbard included), instead of the two above when chosen.
+const satellite = L.tileLayer(SATELLITE_URL, {
+  maxZoom: 17,
+  maxNativeZoom: SATELLITE_MAX_NATIVE,
+  attribution: SATELLITE_ATTRIBUTION,
+});
+
+export type Basemap = 'topo' | 'satellite';
+let base: Basemap = 'topo';
+export const basemap = () => base;
+
+/** Swap the base map (ui/basemap.ts); the 3D view follows (three/view3d.ts). */
+export function setBasemap(b: Basemap): void {
+  base = b;
+  for (const l of [topo, svalbard]) (b === 'topo' ? l.addTo(map) : map.removeLayer(l));
+  if (b === 'satellite') satellite.addTo(map).bringToBack();
+  else map.removeLayer(satellite);
+}
 
 // Draw order: basemap (200) < terrain rasters (380) < region polygons (420) < markers (600).
 map.createPane('terrain').style.zIndex = '380';

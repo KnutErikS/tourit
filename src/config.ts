@@ -66,6 +66,18 @@ export const SVALBARD_BASEMAP_URL =
   'https://geodata.npolar.no/arcgis/rest/services/Basisdata/NP_Basiskart_Svalbard_WMTS_3857/MapServer/tile/{z}/{y}/{x}';
 export const SVALBARD_BASEMAP_ATTRIBUTION =
   '© <a href="https://www.npolar.no" target="_blank" rel="noopener">Norsk Polarinstitutt</a>';
+/**
+ * Satellite base map (chosen in the Kartlag tab, ui/basemap.ts): EOX's Sentinel-2
+ * cloudless 2024, a cloud-free mosaic of mostly summer images at 10 m per pixel
+ * (the 2025 edition is only in WGS84 so far). Free for non-commercial use with the
+ * attribution below, worded as EOX asks (https://s2maps.eu). Detail ends about zoom
+ * 14; past it Leaflet scales up instead of asking for blurrier tiles. Online only:
+ * saved areas keep the topo map.
+ */
+export const SATELLITE_URL = 'https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2024_3857/default/g/{z}/{y}/{x}.jpg';
+export const SATELLITE_ATTRIBUTION =
+  '<a href="https://s2maps.eu" target="_blank" rel="noopener">Sentinel-2 cloudless - https://s2maps.eu</a> by <a href="https://eox.at" target="_blank" rel="noopener">EOX IT Services GmbH</a> (Contains modified Copernicus Sentinel data 2024)';
+export const SATELLITE_MAX_NATIVE = 14;
 /** The service's full extent, [[south, west], [north, east]]. Tiles are only requested inside it. */
 export const SVALBARD_BOUNDS: [[number, number], [number, number]] = [[73.73, 7.46], [81.16, 36.06]];
 export const SVALBARD_MAX_NATIVE = 15;

@@ -57,6 +57,7 @@ import { initHistory } from './ui/history';
 import { initSeason } from './ui/season';
 import { initRegionList } from './ui/regionList';
 import { initFavourites, pickStar, toggleStarAtPick } from './ui/favourites';
+import { initBasemap } from './ui/basemap';
 import { roseSVG } from './ui/icons';
 import { flyTo3D, focusObs3D, init3D, is3DOpen, resetNorth3D, setPick3D, syncSnow3D, update3D, update3DObs } from './three/view3d';
 import { initCompass } from './ui/compass';
@@ -813,6 +814,7 @@ function panelInsets(): { left: number; bottom: number } {
 }
 
 initHeaderTools();
+initBasemap();
 initShare();
 initMoreMenu(); // after every map button: it gathers some of them into a menu
 initLayerInfo();

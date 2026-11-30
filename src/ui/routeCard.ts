@@ -1,6 +1,6 @@
 import * as L from 'leaflet';
 import { DANGER, DNAME } from '../config';
-import { ATES, type Ates, type RouteMeta } from '../domain/ates';
+import { ATES, type Ates, type AtesSuggestion, type RouteMeta, suggestAtes } from '../domain/ates';
 import { regionAt } from '../domain/geo';
 import { matchesProblem } from '../domain/problems';
 import { fmtHours, roughHours, SLOPE_LABELS, slopeMetres, steepestPitch } from '../domain/routeCard';
@@ -11,6 +11,7 @@ import type { ProfileStats } from '../terrain/elevation';
 import type { Region } from '../types';
 import { esc, fmtDate } from '../util';
 import { todayIso } from './format';
+import { infoButton } from './toolInfo';
 
 /**
  * "Rutekort": the route at a glance, at the top of the route page. Length,
@@ -39,18 +40,55 @@ export function atesBadge(a: Ates, short = false): string {
   return `<span class="rt-ates" style="background:${c.color};color:${c.ink}" title="ATES ${a} ${esc(c.name)}">ATES ${a}${short ? '' : ` ${esc(c.name)}`}</span>`;
 }
 
+/** Metres in each slope class along the route (under 30° … 45°+); null until the terrain is read. */
+function slopeOf(i: RouteCardInput): number[] | null {
+  if (!i.terrain || i.terrainErr) return null;
+  const samples = i.terrain.flatMap((s) => (s ? [{ d: s.d, msa: s.msa }] : []));
+  return samples.length ? slopeMetres(samples, i.lengthM) : null;
+}
+
+/** Metres in each runout band; a stretch that is a single test point counts as 10 m (as the runout box). */
+function runoutMetres(runout: ZoneSection[]): Record<Zone, number> {
+  const len: Record<Zone, number> = { steep: 0, short: 0, medium: 0, long: 0 };
+  for (const s of runout) len[s.zone] += Math.max(10, s.to - s.from);
+  return len;
+}
+
+/** The class suggested from slope and runout (domain/ates.ts); null while either is unknown or failed. */
+export function atesSuggestion(i: RouteCardInput): AtesSuggestion | null {
+  const slope = slopeOf(i);
+  if (!slope || !i.runout || i.runoutErr) return null;
+  return suggestAtes(slope, runoutMetres(i.runout));
+}
+
+const useBtn = (a: Ates, label: string) => `<button type="button" class="btn rt-use" data-ates-use="${a}">${label}</button>`;
+
+/** The suggestion next to the class: offered when none is set, a warning when the set class is lower. */
+function suggestHTML(i: RouteCardInput, s: AtesSuggestion | null): string {
+  const why = s ? `<small>${esc(s.why.join(', '))}</small>` : '';
+  if (i.ates === undefined) {
+    if (!s) return i.terrainErr || i.runoutErr
+      ? '<p><small>Terrengklasse (ATES) ikke satt: velg under «Lagre rute».</small></p>'
+      : '<p><small>Terrengklasse (ATES) ikke satt. Regner ut et forslag…</small></p>';
+    return `<p class="rt-suggest"><span>Forslag</span>${atesBadge(s.ates)}${useBtn(s.ates, 'Bruk forslaget')}</p>`
+      + `<p class="rt-suggest-why">${why}<small>Fra bratthet og utløp i kartene. Appen ser ikke skog, terrengfeller eller skredbaner som overlapper. ${infoButton('ates')}</small></p>`;
+  }
+  if (!s || s.ates === i.ates) return s ? '<p><small>Samme som forslaget fra bratthet og utløp.</small></p>' : '';
+  if (s.ates < i.ates) return `<p><small>Forslaget fra bratthet og utløp er ${esc(`ATES ${s.ates}`)}.</small></p>`;
+  return `<p class="rt-suggest warn"><span>Kartene tilsier</span>${atesBadge(s.ates)}${useBtn(s.ates, `Bruk ${s.ates}`)}</p>`
+    + `<p class="rt-suggest-why">${why}<small>Høyere enn din klasse. Stemmer din, for eksempel fordi ruta går i tett skog?</small></p>`;
+}
+
 /**
- * The route's own terrain class, variant and note. The class is the user's
- * classification (the app doesn't work it out), so it says so; when not set,
- * a quiet hint where to set it.
+ * The route's terrain class, variant and note. The class is the user's own
+ * (badge marked "din klassifisering"); the app only suggests one, from slope
+ * and runout, and warns when the set class is lower than that.
  */
 function metaHTML(i: RouteCardInput): string {
   const variant = i.variant ? `<span class="rt-variant">${esc(i.variant)}</span>` : '';
-  const cls = i.ates !== undefined
-    ? `${atesBadge(i.ates)}<small>din klassifisering</small>`
-    : '<small>Terrengklasse (ATES) ikke satt: velg under «Lagre rute».</small>';
+  const own = i.ates !== undefined ? `<p>${atesBadge(i.ates)}<small>din klassifisering</small>${variant}</p>` : variant ? `<p>${variant}</p>` : '';
   const note = i.note ? `<p class="rt-card-note">${esc(i.note)}</p>` : '';
-  return `<div class="rt-card-meta"><p>${cls}${variant}</p>${note}</div>`;
+  return `<div class="rt-card-meta">${own}${suggestHTML(i, atesSuggestion(i))}${note}</div>`;
 }
 
 /** Slope class colours, as the steepness map's order (yellow, orange, red, purple). */
@@ -146,8 +184,7 @@ const RUNOUT_NAME: Record<Exclude<Zone, 'steep'>, string> = { short: 'kort', med
 function runoutLine(i: RouteCardInput): string {
   if (i.runoutErr) return '';
   if (!i.runout) return '<li>Sjekker utløpsområder…</li>';
-  const len: Record<Zone, number> = { steep: 0, short: 0, medium: 0, long: 0 };
-  for (const s of i.runout) len[s.zone] += Math.max(10, s.to - s.from);
+  const len = runoutMetres(i.runout);
   const sum = len.short + len.medium + len.long;
   if (!sum) return '<li>Ruta går ikke i utløpsområder for snøskred (NVEs kart).</li>';
   const parts = (['short', 'medium', 'long'] as const).filter((z) => len[z] > 0).map((z) => `${RUNOUT_NAME[z]} ${fmtLen(len[z])}`).join(' · ');

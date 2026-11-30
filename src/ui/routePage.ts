@@ -886,6 +886,16 @@ export function initRoute(): void {
   result.addEventListener('pointermove', onProfileMove);
   result.addEventListener('pointerdown', onProfileMove);
   result.addEventListener('pointerleave', onProfileLeave);
+  // "Bruk forslaget" on the route card: put the suggested class in the form (saved with the route).
+  result.addEventListener('click', (e) => {
+    const a = (e.target as Element).closest<HTMLElement>('[data-ates-use]')?.dataset.atesUse;
+    if (a === undefined) return;
+    $<HTMLSelectElement>('rt-ates').value = a;
+    count('ates-suggest');
+    saveDraft();
+    render();
+    showMsg(`Satt ATES ${a}. Trykk «${editId ? 'Lagre endringer' : 'Lagre rute'}» for å lagre den på ruta.`);
+  });
   result.addEventListener('change', (e) => {
     const sel = (e.target as Element).closest<HTMLSelectElement>('#rt-group');
     if (!sel || !(sel.value in GROUPS)) return;

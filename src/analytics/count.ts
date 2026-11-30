@@ -42,6 +42,7 @@ export const EVENTS = {
   'route-open': 'Tegn rute åpnet',
   'route-show': 'Lagret rute vist på kartet',
   'gpx-import': 'GPX importert',
+  'ates-suggest': 'Rute: ATES-forslag brukt',
   'gpx-export': 'GPX lastet ned',
   'area-save': 'Område lagret for bruk uten nett',
   search: 'Stedssøk brukt',

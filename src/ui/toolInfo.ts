@@ -1,5 +1,5 @@
 import { PATH_DEG, RED_AT } from '../domain/alptruth';
-import { ATES, ATES_CLASSES } from '../domain/ates';
+import { ATES, ATES_CLASSES, SUGGEST_C2_M, SUGGEST_C3_RUNOUT_M, SUGGEST_C3_STEEP_M, SUGGEST_C4_M } from '../domain/ates';
 import {
   CRIT_CM, CRIT_COLD_C, CRIT_H, CRIT_SHOW, CRIT_WIND_MS, FINE_CLOUD, FIRST_FINE_CM, FIRST_FINE_H, FIRST_THAW_CM, FIRST_THAW_H,
   HARD_FREEZE_C, LOADING_H, NEW_SNOW_CM, RAIN_H, RAIN_MIN_MM, RAIN_SNOW_SHARE, RAPID_24H_MM, RAPID_MM_H, RAPID_RUN_H, THAW_RAIN_MM,
@@ -45,6 +45,9 @@ const TOPICS: Record<InfoTopic, { title: string; label: string; body: string }> 
 <p class="kicker">I tourit</p>
 <p>Klassen er din egen vurdering (eller kildens, for eksempel en turbeskrivelse). Appen regner den ikke ut. Bratthet, utløp og SLABS/Munter i rutekortet er regnet ut fra kartene og sier noe om dagens forhold langs linja.</p>
 <p>En rute klasses etter den mest utsatte delen. I dårlig sikt bør du regne terrenget en klasse vanskeligere.</p>
+<p class="kicker">Forslaget</p>
+<p>Rutekortet foreslår en klasse ut fra det det måler langs ruta: bratthet (helningen innen 40 m) og NVEs utløpskart. 4 Ekstremt ved minst ${SUGGEST_C4_M} m i 45°+. 3 Komplekst ved minst ${SUGGEST_C3_STEEP_M} m i 35°+, eller minst ${SUGGEST_C3_RUNOUT_M} m i kort eller middels utløp. 2 Utfordrende ved minst ${SUGGEST_C2_M} m i 30°+, eller i kort eller middels utløp. Ellers 1 Enkelt. 0 foreslås aldri, for det krever at du vet at det ikke finnes skredterreng. Grensene i meter er våre egne og ikke testet mot klassifiserte ruter.</p>
+<p>Forslaget ser ikke skog, så det blir ofte for høyt der ruta går i tett skog. Det ser heller ikke terrengfeller, skavler, klipper eller skredbaner som overlapper, så ruta kan være vanskeligere enn forslaget. Er klassen din lavere enn forslaget, sier rutekortet fra.</p>
 <p class="dlg-note">Kilder: Statham og Campbell (2025), The Avalanche Terrain Exposure Scale (ATES) v.2, NHESS 25; KAST v2.0, norsk oversettelse (Varsom).</p>`,
   },
   infos: {

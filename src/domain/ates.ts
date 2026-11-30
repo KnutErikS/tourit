@@ -62,3 +62,63 @@ export function routeMeta(v: unknown): RouteMeta {
   if (note) m.note = note;
   return m;
 }
+
+/*
+ * ---------- Suggested class from slope and runout ----------
+ *
+ * A rough suggestion for a route, from what the route card measures anyway:
+ * metres of route in each slope class (MSA40, the steep ground within 40 m,
+ * domain/routeCard.ts) and metres in NVE's runout bands. It follows the
+ * steepness row of KAST v2.0's technical model (class 2 up to about 30°,
+ * class 3 with a large share over 35°, class 4 with a large share over 45°)
+ * and its exposure row (rare runout for class 1, single paths for class 2,
+ * frequent exposure for class 3). The metre limits are ours, not tested
+ * against classified routes.
+ *
+ * What it can't see: forest (NVE's maps leave it out, so forested routes get
+ * too high a class), terrain traps, cliffs, cornices and overlapping paths
+ * (which can make a route harder than this). Class 0 is never suggested: KAST
+ * only allows it where that is known with high confidence.
+ */
+
+/** Metres of 30°+ route, or of short/medium runout, for class 2 (ours: two samples, so one stray reading doesn't count). */
+export const SUGGEST_C2_M = 50;
+/** Metres of 35°+ route for class 3 (ours). */
+export const SUGGEST_C3_STEEP_M = 200;
+/** Metres of short/medium runout for class 3: frequent exposure to paths (ours). */
+export const SUGGEST_C3_RUNOUT_M = 500;
+/** Metres of 45°+ route for class 4 (ours). */
+export const SUGGEST_C4_M = 100;
+
+export interface AtesSuggestion {
+  ates: Ates;
+  /** Why, one short Norwegian phrase per reason, for the class suggested. */
+  why: string[];
+}
+
+const fmtM = (m: number) => (m >= 1000 ? `${(m / 1000).toFixed(1).replace('.', ',')} km` : `${Math.round(m / 10) * 10} m`);
+
+/**
+ * @param slope metres in the slope classes under 30°, 30–35°, 35–40°, 40–45°, 45°+ (slopeMetres)
+ * @param runout metres in NVE's short, medium and long runout
+ */
+export function suggestAtes(slope: readonly number[], runout: { short: number; medium: number; long: number }): AtesSuggestion {
+  const m30 = slope[1] + slope[2] + slope[3] + slope[4];
+  const m35 = slope[2] + slope[3] + slope[4];
+  const m45 = slope[4];
+  const frequent = runout.short + runout.medium;
+  if (m45 >= SUGGEST_C4_M) return { ates: 4, why: [`${fmtM(m45)} i 45°+ terreng`] };
+  const c3 = [
+    m35 >= SUGGEST_C3_STEEP_M ? `${fmtM(m35)} i 35°+ terreng` : '',
+    frequent >= SUGGEST_C3_RUNOUT_M ? `${fmtM(frequent)} i kort eller middels utløp` : '',
+  ].filter(Boolean);
+  if (c3.length) return { ates: 3, why: c3 };
+  const c2 = [
+    m30 >= SUGGEST_C2_M ? `${fmtM(m30)} i 30°+ terreng` : '',
+    frequent >= SUGGEST_C2_M ? `${fmtM(frequent)} i kort eller middels utløp` : '',
+  ].filter(Boolean);
+  if (c2.length) return { ates: 2, why: c2 };
+  const why = [m30 > 0 ? `bare ${fmtM(m30)} i 30°+ terreng` : 'ikke noe 30°+ terreng'];
+  why.push(runout.long > 0 ? `bare langt utløp (${fmtM(runout.long)})` : frequent > 0 ? `bare ${fmtM(frequent)} i utløp` : 'ikke noe utløp');
+  return { ates: 1, why };
+}

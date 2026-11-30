@@ -35,6 +35,7 @@ export const EVENTS = {
   'layer-obs': 'Lag: Observasjoner',
   'layer-cam': 'Lag: Webkamera',
   'layer-satellite': 'Lag: Satellittkart',
+  'norge-i-bilder': 'Lag: åpnet utsnittet i Norge i bilder',
   'point-pick': 'Valgt punkt i kartet',
   'alptruth-tick': 'ALPTRUTh: egen avkrysning',
   '3d-open': '3D-kart åpnet',

@@ -967,3 +967,4 @@ span.sp-day{display:block;text-align:center}
 
 /* Kartlag: base map switch (ui/basemap.ts) */
 .base-switch{grid-template-columns:repeat(2,1fr);margin-top:6px}
+.nib-link{justify-self:start;margin-top:8px;text-decoration:none;display:inline-flex}

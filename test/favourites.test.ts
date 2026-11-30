@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  addPlace, daySummary, defaultPlaceName, MAX_PLACES, newSince, NO_FAVOURITES, placeAt, readFavourites, removePlace, renamePlace, toggleRegion,
+  addPlace, daySummary, defaultPlaceName, groupFavourites, MAX_PLACES, newSince, NO_FAVOURITES, placeAt, readFavourites, removePlace, renamePlace, toggleRegion,
   type DayStep,
 } from '../src/domain/favourites.ts';
 
@@ -57,4 +57,23 @@ test('newSince: nothing new before a first visit', () => {
   const obs = [{ time: 10 }, { time: 20 }];
   assert.deepEqual(newSince(obs, null), []);
   assert.deepEqual(newSince(obs, 15), [{ time: 20 }]);
+});
+
+test('groupFavourites puts places under their region, in the list order', () => {
+  const f = {
+    regions: [3010],
+    places: [
+      { id: 'a', name: 'Rundtinden', lat: 1, lng: 1 },
+      { id: 'b', name: 'Parkering', lat: 1, lng: 1 },
+      { id: 'c', name: 'Gaustatoppen', lat: 2, lng: 2 },
+      { id: 'd', name: 'Ute på havet', lat: 3, lng: 3 },
+    ],
+  };
+  const regionOf = (p: { lat: number }) => (p.lat === 1 ? 3010 : p.lat === 2 ? 3035 : null);
+  const groups = groupFavourites(f, regionOf, (a, b) => b - a); // e.g. highest danger first
+  assert.deepEqual(groups.map((g) => [g.region, g.starred, g.places.map((p) => p.name)]), [
+    [3035, false, ['Gaustatoppen']],
+    [3010, true, ['Parkering', 'Rundtinden']],
+    [null, false, ['Ute på havet']],
+  ]);
 });

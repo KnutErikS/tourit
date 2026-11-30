@@ -63,11 +63,10 @@ export function regionListHTML(): string {
   const tomorrow = nextDay(date);
   const level = (r: Region) => r.warn?.level ?? 0;
   const byName = (a: Region, b: Region) => a.name.localeCompare(b.name, 'nb');
-  const list = [...regions].sort(
-    sort === 'name' ? byName
-      : sort === 'snow' ? (a, b) => (b.snow7 ?? -1) - (a.snow7 ?? -1) || byName(a, b)
-      : (a, b) => level(b) - level(a) || (b.snow7 ?? -1) - (a.snow7 ?? -1) || byName(a, b),
-  );
+  const order = sort === 'name' ? byName
+    : sort === 'snow' ? (a: Region, b: Region) => (b.snow7 ?? -1) - (a.snow7 ?? -1) || byName(a, b)
+    : (a: Region, b: Region) => level(b) - level(a) || (b.snow7 ?? -1) - (a.snow7 ?? -1) || byName(a, b);
+  const list = [...regions].sort(order);
   const rated = regions.filter((r) => level(r) > 0);
   const max = rated.reduce((m, r) => Math.max(m, level(r)), 0);
   const nextLabel = addDays(date, 1) === addDays(todayIso(), 1) ? 'I morgen' : weekday(addDays(date, 1));
@@ -85,7 +84,7 @@ export function regionListHTML(): string {
   const summary = rated.length
     ? `${rated.length} regioner varslet · høyeste ${max} ${DNAME[max].toLowerCase()}`
     : 'Ingen regioner har varsel denne dagen.';
-  return `${favouritesHTML()}<section class="rl">
+  return `${favouritesHTML(order)}<section class="rl">
       <div class="surf-top">
         <p class="kicker">Alle regioner · ${esc(fmtDate(date))}</p>
         <label class="ctrl"><span>Sorter</span><select id="rl-sort">

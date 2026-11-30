@@ -4,7 +4,7 @@ import { fetchPointWeather } from '../api/met';
 import { namesNear } from '../api/stedsnavn';
 import { DANGER, DNAME } from '../config';
 import {
-  addPlace, daySummary, defaultPlaceName, newSince, NO_FAVOURITES, placeAt, readFavourites, removePlace, renamePlace, toggleRegion,
+  addPlace, daySummary, defaultPlaceName, groupFavourites, newSince, NO_FAVOURITES, placeAt, readFavourites, removePlace, renamePlace, toggleRegion,
   type DaySummary, type Favourites, type FavPlace,
 } from '../domain/favourites';
 import { regionAt } from '../domain/geo';
@@ -17,10 +17,12 @@ import { addDays, deg, r1, todayIso } from './format';
 
 /**
  * Favourites at the top of "Alle regioner" (Skredvarsel tab): starred regions
- * and own places, kept on this device only. Each shows the day's danger level
- * and how it changed from the day before; regions also the observations sent
- * in since your last visit and the week's new snow; places their region and
- * the weather there over the next 24 hours (MET, at the place's height).
+ * and own places, kept on this device only. Places sit under the region they
+ * lie in (that region shows even when it isn't starred), and the regions follow
+ * the list's sort. A region shows the day's danger level and how it changed
+ * from the day before, the observations sent in since your last visit and the
+ * week's new snow; a place its height and the weather there over the next 24
+ * hours (MET, at the place's height).
  *
  * A region is starred with ★ in its warning; a place is saved from the tapped
  * point ("☆ Lagre stedet"), named after the nearest place name (Kartverket)
@@ -130,38 +132,51 @@ function newObs(r: Region): number {
   return newSince(mine.map((o) => ({ time: Date.parse(o.DtRegTime ?? o.DtObsTime) })), since).length;
 }
 
-function regionRow(r: Region, before: Map<number, Warning> | null): string {
+function regionRow(r: Region, before: Map<number, Warning> | null, starred: boolean): string {
   const n = newObs(r);
   const snow = r.snow7 == null ? '' : r.snow7 >= 0.5 ? `${r1(r.snow7)} cm nysnø 7 d` : 'ingen nysnø 7 d';
-  return `<li class="fav-row"><button type="button" class="rl-row fav-main" data-fav-go-region="${r.id}">
+  return `<div class="fav-row"><button type="button" class="rl-row fav-main" data-fav-go-region="${r.id}">
       ${badge(r.warn?.level ?? 0)}
       <span class="rl-name"><b>${esc(r.name)}</b><small>${[snow].filter(Boolean).map(esc).join(' · ')}</small></span>
       <span class="fav-tags">${change(r, before)}${n ? `<span class="fav-tag new">${n} ny${n === 1 ? '' : 'e'} obs</span>` : ''}</span>
     </button>
-    <button type="button" class="fav-x" data-fav-unstar="${r.id}" aria-label="Fjern ${esc(r.name)} fra favoritter" title="Fjern fra favoritter">✕</button></li>`;
+    ${starred
+      ? `<button type="button" class="fav-x" data-fav-unstar="${r.id}" aria-label="Fjern ${esc(r.name)} fra favoritter" title="Fjern fra favoritter">✕</button>`
+      : `<button type="button" class="fav-x" data-fav-star="${r.id}" aria-label="Stjernemerk ${esc(r.name)}" title="Regionen vises fordi du har lagret steder her. Stjernemerk den for å beholde den uten stedene.">☆</button>`}</div>`;
 }
 
-function placeRow(p: FavPlace, before: Map<number, Warning> | null): string {
-  const r = regionAt(state.regions, L.latLng(p.lat, p.lng));
+function placeRow(p: FavPlace): string {
   if (editing === p.id) {
     return `<li class="fav-row"><form class="fav-edit" data-fav-rename="${esc(p.id)}">
         <input type="text" name="name" value="${esc(draft ?? p.name)}" maxlength="60" aria-label="Navn på stedet" autocomplete="off">
         <button type="submit" class="btn primary">Lagre</button></form></li>`;
   }
   const wx = state.date === todayIso() ? weatherLine(p) : '';
-  return `<li class="fav-row"><button type="button" class="rl-row fav-main" data-fav-go-place="${esc(p.id)}">
-      ${badge(r?.warn?.level ?? 0)}
-      <span class="rl-name"><b>${esc(p.name)}</b><small>${esc([r?.name ?? 'utenfor varslingsregionene', p.elev != null ? `${Math.round(p.elev)} moh` : ''].filter(Boolean).join(' · '))}</small>${wx ? `<small>${esc(wx)}</small>` : ''}</span>
-      <span class="fav-tags">${change(r, before)}</span>
+  return `<li class="fav-row"><button type="button" class="rl-row fav-main fav-place" data-fav-go-place="${esc(p.id)}">
+      <span class="fav-pin" aria-hidden="true"></span>
+      <span class="rl-name"><b>${esc(p.name)}</b>${p.elev != null ? `<small>${Math.round(p.elev)} moh</small>` : ''}${wx ? `<small>${esc(wx)}</small>` : ''}</span>
     </button>
     <span class="fav-acts"><button type="button" class="fav-x" data-fav-edit="${esc(p.id)}" aria-label="Endre navn på ${esc(p.name)}" title="Endre navn">✎</button>
     <button type="button" class="fav-x" data-fav-remove="${esc(p.id)}" aria-label="Fjern ${esc(p.name)}" title="Fjern stedet">✕</button></span></li>`;
 }
 
-/** The favourites section at the top of the region list. */
-export function favouritesHTML(): string {
-  const regions = favs.regions.flatMap((id) => state.regions.find((r) => r.id === id) ?? []);
-  if (!regions.length && !favs.places.length) {
+/** Each region with its saved places under it. */
+function groupsHTML(byId: Map<number, Region>, before: Map<number, Warning> | null, order: (a: Region, b: Region) => number): string {
+  const regionOf = (p: FavPlace) => regionAt(state.regions, L.latLng(p.lat, p.lng))?.id ?? null;
+  const groups = groupFavourites(favs, regionOf, (a, b) => order(byId.get(a)!, byId.get(b)!))
+    .filter((g) => g.region === null || byId.has(g.region));
+  return groups.map((g) => {
+    const head = g.region === null
+      ? '<p class="fav-none">Utenfor varslingsregionene</p>'
+      : regionRow(byId.get(g.region)!, before, g.starred);
+    return `<li class="fav-group">${head}${g.places.length ? `<ul class="fav-sub">${g.places.map(placeRow).join('')}</ul>` : ''}</li>`;
+  }).join('');
+}
+
+/** The favourites section at the top of the region list; `order` is the list's sort. */
+export function favouritesHTML(order: (a: Region, b: Region) => number): string {
+  const byId = new Map(state.regions.map((r) => [r.id, r]));
+  if (!favs.places.length && !favs.regions.some((id) => byId.has(id))) {
     return `<section class="fav"><p class="kicker">Mine favoritter</p>
       <p class="rsub">Stjernemerk en region med ☆ øverst i varselet, eller trykk i kartet og velg «☆ Lagre stedet», så ligger de her med faregrad, endring fra dagen før og nytt siden sist.</p></section>`;
   }
@@ -172,7 +187,7 @@ export function favouritesHTML(): string {
   return `<section class="fav">
       <p class="kicker">Mine favoritter</p>
       ${sinceText ? `<p class="rsub">${esc(sinceText)}</p>` : ''}
-      <ul class="rl-list">${regions.map((r) => regionRow(r, before)).join('')}${favs.places.map((p) => placeRow(p, before)).join('')}</ul>
+      <ul class="rl-list">${groupsHTML(byId, before, order)}</ul>
     </section>`;
 }
 

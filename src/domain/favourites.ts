@@ -128,3 +128,29 @@ export function daySummary(steps: DayStep[], from: number, to: number): DaySumma
 /** Observations registered after `since` (ms); `time` is Regobs' registration time. */
 export const newSince = <T extends { time: number }>(list: T[], since: number | null): T[] =>
   since === null ? [] : list.filter((o) => o.time > since);
+
+/** A favourites group: a region (starred, or holding saved places) with its places, or the places outside all regions (`region` null). */
+export interface FavGroup {
+  region: number | null;
+  starred: boolean;
+  places: FavPlace[];
+}
+
+/**
+ * Places under the region they lie in (`regionOf`), so the list reads region by
+ * region. Starred regions without places are groups too. Places by name within
+ * a group; the groups in the order of `order` (the region list's sort), with
+ * places outside all regions last.
+ */
+export function groupFavourites(f: Favourites, regionOf: (p: FavPlace) => number | null, order: (a: number, b: number) => number): FavGroup[] {
+  const groups = new Map<number | null, FavGroup>();
+  const group = (region: number | null) => {
+    let g = groups.get(region);
+    if (!g) groups.set(region, (g = { region, starred: region !== null && f.regions.includes(region), places: [] }));
+    return g;
+  };
+  for (const id of f.regions) group(id);
+  for (const p of f.places) group(regionOf(p)).places.push(p);
+  for (const g of groups.values()) g.places.sort((a, b) => a.name.localeCompare(b.name, 'nb'));
+  return [...groups.values()].sort((a, b) => (a.region === null ? 1 : b.region === null ? -1 : order(a.region, b.region)));
+}

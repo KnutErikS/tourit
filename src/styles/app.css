@@ -931,3 +931,11 @@ span.sp-day{display:block;text-align:center}
 .fav-save{justify-self:start;margin:4px 0}
 .fav-saved{margin:4px 0}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .fav-tag.up{color:#ff9a8f}:root:not([data-theme="light"]) .fav-tag.down{color:#7fd6a2}}
+
+/* Favourites: places under their region */
+.fav-group{display:grid;gap:3px}
+.fav-sub{list-style:none;margin:0 0 0 22px;padding:0 0 0 10px;border-left:2px solid var(--line);display:grid;gap:3px}
+.fav-main.fav-place{grid-template-columns:14px minmax(0,1fr);padding:5px 10px}
+.fav-place .rl-name b{font-size:15px}
+.fav-pin{width:10px;height:10px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:var(--accent);justify-self:center}
+.fav-none{margin:4px 0 0;font-size:12px;color:var(--muted)}

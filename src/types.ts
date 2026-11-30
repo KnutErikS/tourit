@@ -93,6 +93,8 @@ export interface Region {
    * before and the whole warning date; undefined until loaded, null if no data.
    */
   hours?: WindHour[] | null;
+  /** New snow at ridge height over the 7 days before the warning date's window end, cm (same model); undefined until loaded, null if no data. */
+  snow7?: number | null;
   poly?: L.Polygon;
 }
 

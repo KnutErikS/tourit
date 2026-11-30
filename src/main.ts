@@ -28,7 +28,7 @@ import { fetchObservations } from './api/regobs';
 import { fetchWebcams } from './api/vegvesen';
 import { fetchPointWeather } from './api/met';
 import { fetchAirProfile, fetchWindHistory } from './api/openMeteo';
-import { FETCH_H, windLoading, windowEnd } from './domain/wind';
+import { FETCH_H, surfaces, windLoading, windowEnd } from './domain/wind';
 import { withProfile } from './domain/weather';
 import { ASP_RGB, ASPECT_MIN_ZOOM, DEMO, DIRS, DNAME, SKRED_MIN_ZOOM, WEBCAM_MIN_ZOOM } from './config';
 import { images, obsKind } from './domain/observations';
@@ -55,6 +55,7 @@ import { NotStoredError, storedKeys } from './offline/dataCache';
 import { renderDetail } from './ui/detail';
 import { initHistory } from './ui/history';
 import { initSeason } from './ui/season';
+import { initRegionList } from './ui/regionList';
 import { roseSVG } from './ui/icons';
 import { flyTo3D, focusObs3D, init3D, is3DOpen, resetNorth3D, setPick3D, syncSnow3D, update3D, update3DObs } from './three/view3d';
 import { initCompass } from './ui/compass';
@@ -172,22 +173,27 @@ async function loadWarnings(date: string): Promise<void> {
   if (savedAt === null && tomorrowIsOut()) fetchWarnings(tomorrowIso()).catch(() => {});
 }
 
+/** New snow is summed over this many hours for the region list (ui/regionList.ts). */
+const SNOW_LIST_H = 7 * 24;
+
 /**
- * Weather over the five days before the warning date, one point per region
+ * Weather over the week before the warning date, one point per region
  * (the middle of its bounds; the 850 hPa wind varies slowly): the last 72 h
  * of wind, and the snow and temperature before it to tell whether there was
  * loose snow to move. Turned into lee aspects for the hatch in the aspect and
- * avalanche layers.
+ * avalanche layers. The whole week gives the region list's new snow; the lee
+ * slopes and the Verktøy tab get the same FETCH_H hours as before.
  */
 async function loadWind(date: string): Promise<void> {
   const regions = state.regions;
   if (!regions.length) return;
-  const end = windowEnd(date), start = end - FETCH_H * 3_600_000;
+  const H = 3_600_000;
+  const end = windowEnd(date), start = end - Math.max(FETCH_H, SNOW_LIST_H) * H;
   const points = regions.map((r) => {
     const c = r.bounds.getCenter();
     return { lat: c.lat, lon: c.lng };
   });
-  const { data, savedAt } = await fetchWindHistory(points, start, end, date);
+  const { data, savedAt } = await fetchWindHistory(points, start, end, `${date}:7d`);
   if (state.date !== date || state.regions !== regions) return;
   if (savedAt !== null) {
     showingStored = true;
@@ -195,14 +201,20 @@ async function loadWind(date: string): Promise<void> {
   }
   regions.forEach((r, i) => {
     const ok = data.length === regions.length;
-    r.wind = ok ? windLoading(data[i], end) : null;
-    r.hours = ok ? data[i] : null; // also used by the Verktøy tab (new snow, thaw)
+    const all = ok ? data[i] : [];
+    r.wind = ok ? windLoading(all, end) : null;
+    r.hours = ok ? all.filter((h) => h.time > end - FETCH_H * H) : null; // also used by the Verktøy tab (new snow, thaw)
+    if (!ok) r.snow7 = null;
+    else {
+      const snow = surfaces(all);
+      r.snow7 = all.reduce((sum, h, j) => (h.time > end - SNOW_LIST_H * H && h.time <= end ? sum + snow[j].snowCm : sum), 0);
+    }
   });
   redrawLee();
 }
 const windFail = () => {
   count('fail-openmeteo');
-  state.regions.forEach((r) => ((r.wind = null), (r.hours = null)));
+  state.regions.forEach((r) => ((r.wind = null), (r.hours = null), (r.snow7 = null)));
 };
 
 function redrawLee(): void {
@@ -340,7 +352,7 @@ function go(date: string): void {
   suggestTomorrow();
   loadWarnings(date).catch(warnFail);
   loadObservations(date).catch(obsFail);
-  state.regions.forEach((r) => ((r.wind = undefined), (r.hours = undefined)));
+  state.regions.forEach((r) => ((r.wind = undefined), (r.hours = undefined), (r.snow7 = undefined)));
   loadWind(date).catch(windFail);
   applySnow();
   renderSurf(); // the Surf tab and its markers follow the date
@@ -763,6 +775,18 @@ initCompass(resetNorth3D, '.leaflet-top.leaflet-right > .leaflet-control');
 initCoords(() => setTab('warn'), toggleMeasure);
 initHistory({ onDate: (iso) => go(iso), redraw: () => state.sport === 'ski' && renderPanels() });
 initSeason({ redraw: () => state.sport === 'ski' && renderPanels() });
+initRegionList({
+  redraw: () => state.sport === 'ski' && renderPanels(),
+  // A region from the list: its warning, without a point (a pin elsewhere would be matched against the wrong region).
+  onSelect: (r) => {
+    if (state.picked) clearPick();
+    state.selected = r;
+    restyleRegions();
+    renderPanels();
+    const inset = panelInsets();
+    map.flyToBounds(r.bounds, { paddingTopLeft: [inset.left + 16, 16], paddingBottomRight: [16, inset.bottom + 16] });
+  },
+});
 initMeasure(isDrawing);
 
 /* Place search: fly there and select the place like a map tap. */

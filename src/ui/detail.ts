@@ -6,12 +6,10 @@ import type { NveWarningRaw } from '../types';
 import { $, esc, fmtDate, fmtTime, txt } from '../util';
 import { heightSVG, problemIcon, roseSVG } from './icons';
 import { historyHTML } from './history';
+import { listLinkHTML, regionListHTML, showingList } from './regionList';
 import { seasonHTML } from './season';
 import { obsListHTML, wireObsList } from './obsHtml';
 import { pointHit, pointLine, windLine } from './point';
-
-const EMPTY_HINT =
-  '<p class="empty">Trykk på et sted i kartet. Du får varselet for regionen stedet ligger i, og ser om akkurat det punktet er utsatt for skredproblemene.</p>';
 
 function block(title: string, body: string, open = false): string {
   return body ? `<details class="ws"${open ? ' open' : ''}><summary>${title}</summary><div>${body}</div></details>` : '';
@@ -41,14 +39,16 @@ function mountainWeatherHTML(W: NveWarningRaw): string {
 export function renderDetail(onOpenObs: (regId: number) => void): void {
   const el = $('detail');
   const r = state.selected;
-  if (!r) {
-    el.innerHTML = state.picked ? pointLine() + '<p class="empty">Punktet ligger utenfor varslingsregionene.</p>' : EMPTY_HINT;
+  // No region selected (or the list opened from one): all regions.
+  if (!r || showingList()) {
+    const outside = !r && state.picked ? pointLine() + '<p class="empty">Punktet ligger utenfor varslingsregionene.</p>' : '';
+    el.innerHTML = outside + regionListHTML();
     return;
   }
   const w = r.warn, lvl = w ? w.level : 0, W: NveWarningRaw = w ? w.w : {};
   const col = DANGER[lvl];
 
-  let html = `<div class="rhead"><div class="badge" style="background:${col};${lvl >= 4 ? 'color:#fff' : ''}">${lvl || '–'}</div>
+  let html = listLinkHTML() + `<div class="rhead"><div class="badge" style="background:${col};${lvl >= 4 ? 'color:#fff' : ''}">${lvl || '–'}</div>
     <div><div class="rname">${esc(r.name)}</div><div class="rsub">Faregrad ${lvl ? lvl + ' · ' + DNAME[lvl].toLowerCase() : 'ikke vurdert'} · ${fmtDate(state.date)}${
       W.PublishTime && lvl ? `<br>Publisert ${esc(fmtTime(W.PublishTime))}${W.Author ? ' av ' + esc(W.Author) : ''}` : ''
     }</div></div></div>`;

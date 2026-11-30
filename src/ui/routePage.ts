@@ -1,4 +1,5 @@
 import * as L from 'leaflet';
+import { ATES, ATES_CLASSES, NOTE_MAX, type RouteMeta, VARIANT_MAX, routeMeta } from '../domain/ates';
 import { regionAt } from '../domain/geo';
 import { RUNOUT } from '../config';
 import { map } from '../map';
@@ -13,7 +14,7 @@ import { type ProfilePoint, type ProfileStats, TooManyTiles, cumulative, profile
 import type { LatLngTuple } from '../types';
 import { $, esc, fmtDate } from '../util';
 import { infoButton, setInfoExtra } from './toolInfo';
-import { routeCardHTML } from './routeCard';
+import { atesBadge, routeCardHTML } from './routeCard';
 import { count } from '../analytics/count';
 
 /**
@@ -371,6 +372,7 @@ function statsHTML(): string {
       : `<span class="rt-wait">${esc(elevErr || 'ingen høydedata her')}</span>`;
   const card = routeCardHTML({
     points, lengthM: length(), stats, terrain, terrainErr: riskErr, runout, runoutErr, risk: terrain && !riskErr ? currentRisk() : [],
+    ...formMeta(),
   });
   return `${card}${elev}${loading ? '' : profileSVG() + riskStrip()}${runoutHTML()}${riskHTML()}`;
 }
@@ -489,9 +491,11 @@ function routeHTML(r: SavedRoute, _i: number, routes: SavedRoute[]): string {
   const open = r.id === editId, on = isShown(r.id);
   // The swatch is the route's colour on the map: the open route's own, or its colour as a shown route.
   const swatch = open || on ? `<i class="rt-sw" style="background:${open ? LINE : shownColor(r.id, routes)}" aria-hidden="true"></i>` : '';
+  const variant = r.variant ? ` <span class="rt-variant">${esc(r.variant)}</span>` : '';
   return `<article class="off-area${open ? ' rt-active' : ''}" data-id="${esc(r.id)}">
-    <div class="off-title"><b>${swatch}${esc(r.name)}</b>${open ? '<span class="off-ok">Åpen</span>' : ''}</div>
-    <div class="off-sub">${esc(fmtLen(Number(r.length) || 0))}${esc(climb)} · ${esc(fmtDay(r.createdAt))}</div>
+    <div class="off-title"><b>${swatch}${esc(r.name)}${variant}</b>${open ? '<span class="off-ok">Åpen</span>' : ''}</div>
+    <div class="off-sub">${r.ates !== undefined ? atesBadge(r.ates, true) + ' ' : ''}${esc(fmtLen(Number(r.length) || 0))}${esc(climb)} · ${esc(fmtDay(r.createdAt))}</div>
+    ${r.note ? `<div class="off-sub rt-note">${esc(r.note)}</div>` : ''}
     <div class="off-actions">
       <button class="btn" data-act="open"${open ? ' disabled' : ''}>Åpne</button>
       <button class="btn" data-act="show" aria-pressed="${on}" title="Vis ruta på kartet sammen med de andre">${on ? 'Vises på kartet' : 'Vis på kartet'}</button>
@@ -564,16 +568,32 @@ function onProfileLeave(): void {
 
 /* ---------- state ---------- */
 
+/** ATES class, variant and note as filled in under "Lagre rute" (unsaved until the route is saved). */
+function formMeta(): RouteMeta {
+  return routeMeta({
+    ates: $<HTMLSelectElement>('rt-ates').value,
+    variant: $<HTMLInputElement>('rt-variant').value,
+    note: $<HTMLTextAreaElement>('rt-note').value,
+  });
+}
+
+function setFormMeta(m: RouteMeta): void {
+  $<HTMLSelectElement>('rt-ates').value = m.ates === undefined ? '' : String(m.ates);
+  $<HTMLInputElement>('rt-variant').value = m.variant ?? '';
+  $<HTMLTextAreaElement>('rt-note').value = m.note ?? '';
+}
+
 function saveDraft(): void {
-  const d: Draft = { points: points.map((p) => [p.lat, p.lng] as LatLngTuple), id: editId, name: $<HTMLInputElement>('rt-name').value };
+  const d: Draft = { points: points.map((p) => [p.lat, p.lng] as LatLngTuple), id: editId, name: $<HTMLInputElement>('rt-name').value, ...formMeta() };
   writeDraft(d);
 }
 
-function load(pts: LatLngTuple[], id: string | null, name: string): void {
+function load(pts: LatLngTuple[], id: string | null, name: string, meta: RouteMeta = {}): void {
   points = pts.map(([a, b]) => L.latLng(a, b));
   undo = [];
   editId = id;
   $<HTMLInputElement>('rt-name').value = name;
+  setFormMeta(meta);
   changed();
 }
 
@@ -598,6 +618,7 @@ function saveRoute(): void {
     length: Math.round(length()),
     ascent: stats && !loading ? Math.round(stats.ascent) : null,
     descent: stats && !loading ? Math.round(stats.descent) : null,
+    ...formMeta(),
   };
   try {
     putRoute(r);
@@ -720,7 +741,7 @@ async function onListClick(e: Event): Promise<void> {
   if (act !== 'delete') confirmDelete = null;
   switch (act) {
     case 'open':
-      load(r.points, r.id, r.name);
+      load(r.points, r.id, r.name, r);
       map.fitBounds(L.latLngBounds(r.points), { padding: [40, 40] });
       break;
     case 'show': {
@@ -800,6 +821,14 @@ export function initRoute(): void {
       <p class="rt-msg" id="rt-msg" role="status" hidden></p>
       <section class="off-new" id="rt-save-row" hidden>
         <label class="off-field"><span>Navn</span><input id="rt-name" type="text" maxlength="60" autocomplete="off" placeholder="Navn på ruta"></label>
+        <div class="rt-meta-row">
+          <label class="off-field"><span>Variant</span><input id="rt-variant" type="text" maxlength="${VARIANT_MAX}" autocomplete="off" placeholder="F.eks. Via ryggen"></label>
+          <label class="off-field"><span class="rt-ates-head">Klasse (ATES)${infoButton('ates')}</span><select id="rt-ates">
+            <option value="">Ikke satt</option>
+            ${ATES_CLASSES.map((a) => `<option value="${a}">${a} ${esc(ATES[a].name)}</option>`).join('')}
+          </select></label>
+        </div>
+        <label class="off-field"><span>Notat</span><textarea id="rt-note" rows="2" maxlength="${NOTE_MAX}" placeholder="F.eks. renna under toppen er utsatt etter vind fra vest"></textarea></label>
         <div class="off-actions"><button class="btn primary" id="rt-save">Lagre rute</button></div>
       </section>
       <h3 class="rt-h">Lagrede ruter</h3>
@@ -832,6 +861,14 @@ export function initRoute(): void {
   fileInput.addEventListener('change', () => void importGpx(fileInput));
   $('rt-save').addEventListener('click', saveRoute);
   nameInput.addEventListener('input', saveDraft);
+  // The card shows the class, variant and note, so redraw it when they change (on change, not every keystroke).
+  for (const id of ['rt-ates', 'rt-variant', 'rt-note']) {
+    $(id).addEventListener('input', saveDraft);
+    $(id).addEventListener('change', () => {
+      saveDraft();
+      render();
+    });
+  }
   nameInput.addEventListener('keydown', (e) => e.key === 'Enter' && saveRoute());
   $('rt-list').addEventListener('click', (e) => void onListClick(e));
   $('rt-show-all').addEventListener('click', () => {
@@ -874,7 +911,7 @@ export function initRoute(): void {
 
   // Bring back the route from the last visit (shown read-only until the tool is opened).
   const d = readDraft();
-  if (d) load(d.points, d.id && listRoutes().some((r) => r.id === d.id) ? d.id : null, d.name);
+  if (d) load(d.points, d.id && listRoutes().some((r) => r.id === d.id) ? d.id : null, d.name, d);
   // Forget shown routes that have since been deleted.
   const ids = new Set(listRoutes().map((r) => r.id));
   if ([...shownIds()].some((id) => !ids.has(id))) setShown([...shownIds()].filter((id) => ids.has(id)));

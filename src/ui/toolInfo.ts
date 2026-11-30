@@ -1,4 +1,5 @@
 import { PATH_DEG, RED_AT } from '../domain/alptruth';
+import { ATES, ATES_CLASSES } from '../domain/ates';
 import {
   CRIT_CM, CRIT_COLD_C, CRIT_H, CRIT_SHOW, CRIT_WIND_MS, FINE_CLOUD, FIRST_FINE_CM, FIRST_FINE_H, FIRST_THAW_CM, FIRST_THAW_H,
   HARD_FREEZE_C, LOADING_H, NEW_SNOW_CM, RAIN_H, RAIN_MIN_MM, RAIN_SNOW_SHARE, RAPID_24H_MM, RAPID_MM_H, RAPID_RUN_H, THAW_RAIN_MM,
@@ -18,7 +19,7 @@ import { $ } from '../util';
  * on the document opens the right text (cards are re-rendered often).
  */
 
-export type InfoTopic = 'stopOrGo' | 'alptruth' | 'routeRisk' | 'infos';
+export type InfoTopic = 'stopOrGo' | 'alptruth' | 'routeRisk' | 'infos' | 'ates';
 
 const num = (x: number) => String(x).replace('.', ',');
 const STRIP_WIDTH = num(2 * STRIP_M);
@@ -30,7 +31,22 @@ const GROUP_LIST = Object.values(GROUPS)
 const neg = (x: number) => String(x).replace('-', '−');
 const range = (k: keyof typeof CRIT_CM) => `${CRIT_CM[k][0]}–${CRIT_CM[k][1]} cm`;
 
+const ATES_LIST = ATES_CLASSES.map(
+  (a) => `<li><span class="rt-ates" style="background:${ATES[a].color};color:${ATES[a].ink}">${a} ${ATES[a].name}</span> ${ATES[a].text}</li>`,
+).join('');
+
 const TOPICS: Record<InfoTopic, { title: string; label: string; body: string }> = {
+  ates: {
+    title: 'Terrengklasse (ATES)',
+    label: 'Om terrengklasse (ATES)',
+    body: `
+<p>ATES (på norsk KAST) sier hvor mye en rute utsetter deg for skredterreng, fra 0 til 4. Klassen hører til ruta og endrer seg ikke med været. Det er dagens faregrad og skredproblemer som avgjør hvilken klasse som er fornuftig å velge.</p>
+<ul class="dlg-list">${ATES_LIST}</ul>
+<p class="kicker">I tourit</p>
+<p>Klassen er din egen vurdering (eller kildens, for eksempel en turbeskrivelse). Appen regner den ikke ut. Bratthet, utløp og SLABS/Munter i rutekortet er regnet ut fra kartene og sier noe om dagens forhold langs linja.</p>
+<p>En rute klasses etter den mest utsatte delen. I dårlig sikt bør du regne terrenget en klasse vanskeligere.</p>
+<p class="dlg-note">Kilder: Statham og Campbell (2025), The Avalanche Terrain Exposure Scale (ATES) v.2, NHESS 25; KAST v2.0, norsk oversettelse (Varsom).</p>`,
+  },
   infos: {
     title: 'Slik virker facts',
     label: 'Slik virker facts',

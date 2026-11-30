@@ -1,5 +1,6 @@
 import * as L from 'leaflet';
 import { DANGER, DNAME } from '../config';
+import { ATES, type Ates, type RouteMeta } from '../domain/ates';
 import { regionAt } from '../domain/geo';
 import { matchesProblem } from '../domain/problems';
 import { fmtHours, roughHours, SLOPE_LABELS, slopeMetres, steepestPitch } from '../domain/routeCard';
@@ -20,7 +21,7 @@ import { todayIso } from './format';
  * detailed boxes below it (runout, SLABS/Munter) are unchanged.
  */
 
-export interface RouteCardInput {
+export interface RouteCardInput extends RouteMeta {
   points: L.LatLng[];
   lengthM: number;
   stats: ProfileStats | null;
@@ -30,6 +31,26 @@ export interface RouteCardInput {
   runout: ZoneSection[] | null;
   runoutErr: string;
   risk: RiskSample[];
+}
+
+/** The ATES class as a small coloured badge: "ATES 2", plus the name unless `short`. */
+export function atesBadge(a: Ates, short = false): string {
+  const c = ATES[a];
+  return `<span class="rt-ates" style="background:${c.color};color:${c.ink}" title="ATES ${a} ${esc(c.name)}">ATES ${a}${short ? '' : ` ${esc(c.name)}`}</span>`;
+}
+
+/**
+ * The route's own terrain class, variant and note. The class is the user's
+ * classification (the app doesn't work it out), so it says so; when not set,
+ * a quiet hint where to set it.
+ */
+function metaHTML(i: RouteCardInput): string {
+  const variant = i.variant ? `<span class="rt-variant">${esc(i.variant)}</span>` : '';
+  const cls = i.ates !== undefined
+    ? `${atesBadge(i.ates)}<small>din klassifisering</small>`
+    : '<small>Terrengklasse (ATES) ikke satt: velg under «Lagre rute».</small>';
+  const note = i.note ? `<p class="rt-card-note">${esc(i.note)}</p>` : '';
+  return `<div class="rt-card-meta"><p>${cls}${variant}</p>${note}</div>`;
 }
 
 /** Slope class colours, as the steepness map's order (yellow, orange, red, purple). */
@@ -149,6 +170,7 @@ export function routeCardHTML(i: RouteCardInput): string {
   if (i.points.length < 2) return '';
   const list = [problemsHTML(i), runoutLine(i), verdictLine(i)].filter(Boolean).join('');
   return `<section class="rt-card" aria-label="Rutekort">
+      ${metaHTML(i)}
       ${forecastLine(i)}
       ${cells(i)}
       ${slopeHTML(i)}

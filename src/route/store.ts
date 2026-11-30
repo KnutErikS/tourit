@@ -1,7 +1,11 @@
+import { type RouteMeta, routeMeta } from '../domain/ates';
 import type { LatLngTuple } from '../types';
 
-/** A saved route (localStorage). Elevation is recomputed when it's opened; the numbers here are for the list. */
-export interface SavedRoute {
+/**
+ * A saved route (localStorage). Elevation is recomputed when it's opened; the numbers here are for the list.
+ * The optional ATES class, variant and note (RouteMeta) are the user's own; routes saved before they existed have none.
+ */
+export interface SavedRoute extends RouteMeta {
   id: string;
   name: string;
   createdAt: string;
@@ -25,7 +29,10 @@ const isRoute = (r: unknown): r is SavedRoute =>
 export function listRoutes(): SavedRoute[] {
   try {
     const v = JSON.parse(localStorage.getItem(KEY) || '[]');
-    return Array.isArray(v) ? v.filter(isRoute) : [];
+    // Strip the meta fields and add back only the valid ones, so bad stored values never reach the UI.
+    return Array.isArray(v)
+      ? v.filter(isRoute).map(({ ates: _a, variant: _v, note: _n, ...r }) => ({ ...r, ...routeMeta({ ates: _a, variant: _v, note: _n }) }))
+      : [];
   } catch {
     return [];
   }
@@ -48,7 +55,7 @@ export function removeRoute(id: string): void {
 }
 
 /** The route being drawn, so it survives a reload. `id` is set when it's a saved route being edited. */
-export interface Draft {
+export interface Draft extends RouteMeta {
   points: LatLngTuple[];
   id: string | null;
   name: string;
@@ -58,7 +65,7 @@ export function readDraft(): Draft | null {
   try {
     const v = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null');
     if (!v || !Array.isArray(v.points) || !v.points.every(isPoint)) return null;
-    return { points: v.points, id: typeof v.id === 'string' ? v.id : null, name: typeof v.name === 'string' ? v.name : '' };
+    return { points: v.points, id: typeof v.id === 'string' ? v.id : null, name: typeof v.name === 'string' ? v.name : '', ...routeMeta(v) };
   } catch {
     return null;
   }

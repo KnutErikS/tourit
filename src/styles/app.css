@@ -939,3 +939,9 @@ span.sp-day{display:block;text-align:center}
 .fav-place .rl-name b{font-size:15px}
 .fav-pin{width:10px;height:10px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:var(--accent);justify-self:center}
 .fav-none{margin:4px 0 0;font-size:12px;color:var(--muted)}
+
+/* The star on the point chip: save the picked point as a favourite (ui/favourites.ts) */
+#coord .c-star{display:grid;place-items:center;border:0;background:var(--chip);color:var(--muted);width:30px;height:28px;border-radius:999px;cursor:pointer;padding:0;font-size:16px;line-height:1}
+#coord .c-star.on{color:#b7791f;background:color-mix(in srgb,#e3b341 22%,var(--chip))}
+#coord .c-star[hidden]{display:none}
+#coord:not([data-src="pick"]) .c-star{display:none}

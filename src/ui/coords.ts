@@ -35,6 +35,7 @@ export function showCoord(src: CoordSource, lat: number, lng: number, accuracy?:
   source = src;
   current = mgrs;
   el.dataset.src = src;
+  if (src !== 'pick') setCoordStar(null);
   el.querySelector('.c-label')!.textContent = src === 'position' ? 'Min posisjon' : 'Valgt punkt';
   el.querySelector('.c-mgrs')!.textContent = mgrs;
   el.querySelector('.c-acc')!.textContent = accuracy != null ? `± ${Math.round(accuracy)} m` : '';
@@ -47,6 +48,22 @@ export function showCoord(src: CoordSource, lat: number, lng: number, accuracy?:
 /** Replace the terrain facts (e.g. once the terrain at the picked point has loaded). */
 export function setCoordInfo(html: string): void {
   $('coord').querySelector('.c-info')!.innerHTML = html;
+}
+
+/**
+ * The star for saving the picked point as a favourite place (ui/favourites.ts):
+ * filled when it is saved; null hides it (your position, or a sport without favourites).
+ */
+export function setCoordStar(s: { saved: boolean; name?: string } | null): void {
+  const b = $('coord').querySelector<HTMLButtonElement>('.c-star')!;
+  b.hidden = !s;
+  if (!s) return;
+  b.textContent = s.saved ? '★' : '☆';
+  b.classList.toggle('on', s.saved);
+  b.setAttribute('aria-pressed', String(s.saved));
+  const label = s.saved ? `Lagret som «${s.name ?? 'mitt sted'}». Trykk for å fjerne fra favorittene.` : 'Lagre punktet i favorittene';
+  b.title = label;
+  b.setAttribute('aria-label', label);
 }
 
 /** "1,8 km fra deg" for the picked point ('' hides it). */
@@ -129,12 +146,16 @@ async function copy(): Promise<void> {
   }, 1500);
 }
 
-/** `onVerdict`: tap on the verdict (opens the warning for the point). `onMeasure`: the ruler button (ui/measure.ts). */
-export function initCoords(onVerdict: () => void, onMeasure: () => void): void {
+/**
+ * `onVerdict`: tap on the verdict (opens the warning for the point). `onMeasure`: the ruler button (ui/measure.ts).
+ * `onStar`: the star (save or remove the point as a favourite place).
+ */
+export function initCoords(onVerdict: () => void, onMeasure: () => void, onStar: () => void): void {
   const el = $('coord');
   el.innerHTML = `
     <button type="button" class="c-verdict" title="Åpne skredvarselet for punktet" hidden></button>
     <span class="c-label"></span>
+    <button type="button" class="c-star" aria-pressed="false" hidden>☆</button>
     <span class="c-info"></span>
     <button type="button" class="c-copy" aria-label="Kopier MGRS" title="Vis og kopier MGRS">
       <span class="c-sys">MGRS</span><b class="c-mgrs"></b>${COPY_ICON}
@@ -147,4 +168,5 @@ export function initCoords(onVerdict: () => void, onMeasure: () => void): void {
   el.querySelector('.c-close')!.addEventListener('click', () => clearCoord());
   el.querySelector('.c-measure')!.addEventListener('click', onMeasure);
   el.querySelector('.c-verdict')!.addEventListener('click', onVerdict);
+  el.querySelector('.c-star')!.addEventListener('click', onStar);
 }

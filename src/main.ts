@@ -56,11 +56,11 @@ import { renderDetail } from './ui/detail';
 import { initHistory } from './ui/history';
 import { initSeason } from './ui/season';
 import { initRegionList } from './ui/regionList';
-import { initFavourites } from './ui/favourites';
+import { initFavourites, pickStar, toggleStarAtPick } from './ui/favourites';
 import { roseSVG } from './ui/icons';
 import { flyTo3D, focusObs3D, init3D, is3DOpen, resetNorth3D, setPick3D, syncSnow3D, update3D, update3DObs } from './three/view3d';
 import { initCompass } from './ui/compass';
-import { clearCoord, coordSource, initCoords, setCoordInfo, showCoord } from './ui/coords';
+import { clearCoord, coordSource, initCoords, setCoordInfo, setCoordStar, showCoord } from './ui/coords';
 import { pointFacts } from './ui/point';
 import { refreshPointChip } from './ui/pointChip';
 import { initHeaderTools, setHeaderTool } from './ui/headerTools';
@@ -120,6 +120,7 @@ function renderPanels(): void {
   }
   renderWeather();
   refreshPointChip();
+  if (coordSource() === 'pick') setCoordStar(pickStar());
 }
 
 function openObservation(regId: number): void {
@@ -773,7 +774,7 @@ initRoute();
 initLocate(pickFromPosition);
 init3D(pickPoint);
 initCompass(resetNorth3D, '.leaflet-top.leaflet-right > .leaflet-control');
-initCoords(() => setTab('warn'), toggleMeasure);
+initCoords(() => setTab('warn'), toggleMeasure, toggleStarAtPick);
 initHistory({ onDate: (iso) => go(iso), redraw: () => state.sport === 'ski' && renderPanels() });
 initSeason({ redraw: () => state.sport === 'ski' && renderPanels() });
 /** A region from the list or the favourites: its warning, without a point (a pin elsewhere would be matched against the wrong region). */

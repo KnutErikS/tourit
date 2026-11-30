@@ -212,6 +212,25 @@ export function savePlaceHTML(): string {
     : `<button type="button" class="btn fav-save" data-fav-save>☆ Lagre stedet</button>`;
 }
 
+/** For the star on the map's point chip: whether the picked point is saved (null without a point, or outside Ski). */
+export function pickStar(): { saved: boolean; name?: string } | null {
+  const p = state.picked;
+  if (!p || state.sport !== 'ski') return null;
+  const saved = placeAt(favs, { lat: p.ll.lat, lng: p.ll.lng });
+  return saved ? { saved: true, name: saved.name } : { saved: false };
+}
+
+/** The star on the map's point chip: save the picked point, or remove it when it is saved. */
+export function toggleStarAtPick(): void {
+  const p = state.picked;
+  if (!p) return;
+  const saved = placeAt(favs, { lat: p.ll.lat, lng: p.ll.lng });
+  if (!saved) return void saveTapped();
+  favs = removePlace(favs, saved.id);
+  save();
+  hooks?.redraw();
+}
+
 async function saveTapped(): Promise<void> {
   const p = state.picked;
   if (!p) return;

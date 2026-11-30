@@ -1,9 +1,11 @@
 import * as L from 'leaflet';
 import { NVE_API } from '../config';
+import { dangerDays, datesBack, HISTORY_DAYS, type DangerDay, type NveSimpleRaw } from '../domain/history';
 import { parseProblem } from '../domain/problems';
+import { seasonDay, type NveDetailRaw, type SeasonDay, type SeasonMonth } from '../domain/season';
 import type { LatLngTuple, NveRegionRaw, NveRegionSummaryRaw, Region, Warning } from '../types';
-import { type Fetched, withStored } from '../offline/dataCache';
-import { getJson } from '../util';
+import { type Fetched, storedCopy, withStored } from '../offline/dataCache';
+import { getJson, isoDate } from '../util';
 
 /** All forecast regions with polygons. Warnings are attached later. Stored for use without network. */
 export async function fetchRegions(): Promise<Region[]> {
@@ -60,4 +62,43 @@ function parseWarnings(data: NveRegionSummaryRaw[], date: string): Map<number, W
     });
   }
   return byId;
+}
+
+/**
+ * The danger level every region had on each of the HISTORY_DAYS days ending with
+ * `end` (YYYY-MM-DD), from NVE's short warnings: one request for all regions
+ * (about 0.5 MB). Stored on the device per end date.
+ */
+export async function fetchDangerHistory(end: string): Promise<Fetched<Map<number, DangerDay[]>>> {
+  const dates = datesBack(end, HISTORY_DAYS);
+  const { data, savedAt } = await withStored('dangers', end, async () => {
+    const raw = await getJson<{ Id: number; AvalancheWarningList?: NveSimpleRaw[] }[]>(
+      `${NVE_API}/RegionSummary/Simple/1/${dates[0]}/${end}`,
+    ).catch((e) => {
+      throw new Error('Varselhistorikk: ' + (e as Error).message);
+    });
+    // Only the levels are kept (the texts would make the stored copy ten times bigger).
+    return raw.map((r) => [r.Id, dangerDays(r.AvalancheWarningList ?? [], dates)] as [number, DangerDay[]]);
+  });
+  return { data: new Map(data), savedAt };
+}
+
+/**
+ * One region's full warnings for (part of) a month, cut down to what the season
+ * overview needs (domain/season.ts). A whole month that is over is taken from the
+ * device when stored there: old warnings don't change. The current month is
+ * fetched again (stored copy without network).
+ */
+export async function fetchSeasonMonth(regionId: number, m: SeasonMonth): Promise<Fetched<SeasonDay[]>> {
+  const key = `${regionId}:${m.from}:${m.to}`;
+  if (m.whole && m.to < isoDate(new Date())) {
+    const stored = await storedCopy<SeasonDay[]>('season', key);
+    if (stored) return { data: stored.data, savedAt: null };
+  }
+  return withStored('season', key, async () => {
+    const raw = await getJson<NveDetailRaw[]>(`${NVE_API}/AvalancheWarningByRegion/Detail/${regionId}/1/${m.from}/${m.to}`).catch((e) => {
+      throw new Error('Sesongen: ' + (e as Error).message);
+    });
+    return raw.flatMap((w) => seasonDay(w) ?? []);
+  });
 }

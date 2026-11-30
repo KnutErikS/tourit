@@ -1,5 +1,5 @@
 import { OPEN_METEO_API } from '../config';
-import { withStored, type Fetched } from '../offline/dataCache';
+import { withStored, type Fetched, type Kind } from '../offline/dataCache';
 import type { AirLevel, AirProfile } from '../domain/weather';
 import type { WindHour } from '../domain/wind';
 
@@ -90,11 +90,12 @@ const utcDate = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 
 /**
  * Hourly 850 hPa wind and temperature, precipitation and cloud cover, for many points in one request, from `start` to `end` (ms).
- * `key` names the stored copy (one per warning date), for use without network.
+ * `key` names the stored copy (one per warning date), for use without network;
+ * `kind` keeps the region history (ui/history.ts) from pushing out the lee-slope copies.
  */
-export async function fetchWindHistory(points: WindPoint[], start: number, end: number, key: string): Promise<Fetched<WindHour[][]>> {
+export async function fetchWindHistory(points: WindPoint[], start: number, end: number, key: string, kind: Kind = 'wind'): Promise<Fetched<WindHour[][]>> {
   // v3: hours carry cloud cover too (Verktøy: night refreeze, first fine day); older stored copies lack it.
-  return withStored('wind', `v3:${key}`, async () => {
+  return withStored(kind, `v3:${key}`, async () => {
     const api = start < Date.now() - RECENT_DAYS * DAY ? OPEN_METEO_HISTORY_API : OPEN_METEO_API;
     const url =
       `${api}/forecast?latitude=${points.map((p) => p.lat.toFixed(2)).join(',')}` +

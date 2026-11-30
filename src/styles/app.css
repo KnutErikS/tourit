@@ -854,3 +854,39 @@ span.sp-day{display:block;text-align:center}
 .sp-pop .ice-note{color:var(--muted)}
 .ice-pics{display:flex;gap:6px;flex-wrap:wrap}
 .ice-pics img{width:72px;height:72px;object-fit:cover;border-radius:6px;display:block;background:var(--chip)}
+
+/* Skredvarsel: the last 28 days (ui/history.ts) */
+.hist{display:grid;gap:6px;margin:10px 0 4px}
+.hist-strip{display:grid;grid-template-columns:repeat(28,1fr);gap:2px}
+.hist-day{height:22px;min-width:0;padding:0;border:0;border-radius:3px;cursor:pointer}
+.hist-day.none{background:var(--chip)}
+.hist-day.sel{outline:2px solid var(--fg);outline-offset:1px}
+.hist-day:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.hist-axis{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:-2px}
+.hist .rsub{margin:0}
+.hist-wx > div{display:grid;gap:6px;padding-top:6px}
+.hist-tab td:nth-child(n+2),.hist-tab th:nth-child(n+2){text-align:right}
+.hist-tab td small{display:inline;font-size:10.5px}
+.hist-lv{display:inline-grid;place-items:center;width:20px;height:18px;border-radius:3px;background:var(--chip);color:#16202b;font:600 11px var(--f-body),sans-serif}
+.hist .linkbtn{justify-self:start}
+
+/* Skredvarsel: the season so far (ui/season.ts) */
+.season > div{display:grid;gap:8px;padding-top:6px}
+.season .kicker{margin-top:4px}
+.cal{display:grid;grid-template-columns:2.2em repeat(31,1fr);gap:2px 1px;align-items:center}
+.cal-m{font-size:10.5px;color:var(--muted);text-transform:lowercase}
+.cal-d,.cal-x{height:13px;min-width:0;padding:0;border:0;border-radius:2px}
+.cal-d{cursor:pointer}
+.cal-d.none{background:var(--chip)}
+.cal-d.sel{outline:2px solid var(--fg);outline-offset:1px;position:relative;z-index:1}
+.cal-d:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.season-sum{margin:0;font-size:13px}
+.season-dist{display:flex;height:20px;border-radius:4px;overflow:hidden;font:600 11px var(--f-mono),monospace;color:#16202b}
+.season-dist span{display:grid;place-items:center;min-width:14px;overflow:hidden}
+.season-probs{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.season-probs li{display:grid;grid-template-columns:minmax(0,1fr) 34% 3.2em;gap:8px;align-items:center;font-size:12.5px}
+.season-probs small{color:var(--muted)}
+.season-probs i{height:8px;border-radius:4px;background:var(--accent);justify-self:start;max-width:100%}
+.season-probs b{text-align:right;font:500 12px var(--f-mono),monospace}
+.season-rose{display:flex;gap:12px;align-items:center}
+.season-rose .rsub{margin:0}

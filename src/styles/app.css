@@ -965,6 +965,18 @@ span.sp-day{display:block;text-align:center}
 .rt-card-list{margin:0;padding-left:18px;display:grid;gap:3px;font-size:13px;line-height:1.4}
 .rt-card-list li.bad::marker{color:#d92b20}
 
-/* Kartlag: base map switch (ui/basemap.ts) */
-.base-switch{grid-template-columns:repeat(2,1fr);margin-top:6px}
-.nib-link{justify-self:start;margin-top:8px;text-decoration:none;display:inline-flex}
+/* ---------- Base map button and menu (ui/basemap.ts) ---------- */
+.basectl{position:relative}
+.basectl > a{display:grid!important;place-items:center;color:var(--fg)}
+.basectl > a svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+.basectl > a.on{background:var(--chip)!important}
+.base-menu{position:absolute;top:0;right:calc(100% + 8px);width:244px;padding:10px;display:grid;gap:8px;
+  background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow);font:13px/1.4 var(--f-body),sans-serif;cursor:auto}
+.base-menu[hidden]{display:none}
+.base-menu .desc{margin:0;font-size:11.5px}
+.base-choices{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.base-choices button{display:grid;gap:4px;justify-items:center;padding:4px;border:2px solid transparent;border-radius:9px;background:none;color:var(--fg);font:600 13px var(--f-body),sans-serif;cursor:pointer}
+.base-choices img{width:64px;height:64px;border-radius:7px;object-fit:cover;background:var(--chip);border:1px solid var(--line)}
+.base-choices button[aria-checked="true"]{border-color:var(--accent)}
+.base-choices button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.base-nib{justify-self:start;text-decoration:none;display:inline-flex}

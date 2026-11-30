@@ -2,9 +2,10 @@ import * as L from 'leaflet';
 import { NVE_API } from '../config';
 import { dangerDays, datesBack, HISTORY_DAYS, type DangerDay, type NveSimpleRaw } from '../domain/history';
 import { parseProblem } from '../domain/problems';
+import { seasonDay, type NveDetailRaw, type SeasonDay, type SeasonMonth } from '../domain/season';
 import type { LatLngTuple, NveRegionRaw, NveRegionSummaryRaw, Region, Warning } from '../types';
-import { type Fetched, withStored } from '../offline/dataCache';
-import { getJson } from '../util';
+import { type Fetched, storedCopy, withStored } from '../offline/dataCache';
+import { getJson, isoDate } from '../util';
 
 /** All forecast regions with polygons. Warnings are attached later. Stored for use without network. */
 export async function fetchRegions(): Promise<Region[]> {
@@ -80,4 +81,24 @@ export async function fetchDangerHistory(end: string): Promise<Fetched<Map<numbe
     return raw.map((r) => [r.Id, dangerDays(r.AvalancheWarningList ?? [], dates)] as [number, DangerDay[]]);
   });
   return { data: new Map(data), savedAt };
+}
+
+/**
+ * One region's full warnings for (part of) a month, cut down to what the season
+ * overview needs (domain/season.ts). A whole month that is over is taken from the
+ * device when stored there: old warnings don't change. The current month is
+ * fetched again (stored copy without network).
+ */
+export async function fetchSeasonMonth(regionId: number, m: SeasonMonth): Promise<Fetched<SeasonDay[]>> {
+  const key = `${regionId}:${m.from}:${m.to}`;
+  if (m.whole && m.to < isoDate(new Date())) {
+    const stored = await storedCopy<SeasonDay[]>('season', key);
+    if (stored) return { data: stored.data, savedAt: null };
+  }
+  return withStored('season', key, async () => {
+    const raw = await getJson<NveDetailRaw[]>(`${NVE_API}/AvalancheWarningByRegion/Detail/${regionId}/1/${m.from}/${m.to}`).catch((e) => {
+      throw new Error('Sesongen: ' + (e as Error).message);
+    });
+    return raw.flatMap((w) => seasonDay(w) ?? []);
+  });
 }

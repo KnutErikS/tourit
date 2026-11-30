@@ -54,6 +54,7 @@ import { registerServiceWorker } from './offline/download';
 import { NotStoredError, storedKeys } from './offline/dataCache';
 import { renderDetail } from './ui/detail';
 import { initHistory } from './ui/history';
+import { initSeason } from './ui/season';
 import { roseSVG } from './ui/icons';
 import { flyTo3D, focusObs3D, init3D, is3DOpen, resetNorth3D, setPick3D, syncSnow3D, update3D, update3DObs } from './three/view3d';
 import { initCompass } from './ui/compass';
@@ -761,6 +762,7 @@ init3D(pickPoint);
 initCompass(resetNorth3D, '.leaflet-top.leaflet-right > .leaflet-control');
 initCoords(() => setTab('warn'), toggleMeasure);
 initHistory({ onDate: (iso) => go(iso), redraw: () => state.sport === 'ski' && renderPanels() });
+initSeason({ redraw: () => state.sport === 'ski' && renderPanels() });
 initMeasure(isDrawing);
 
 /* Place search: fly there and select the place like a map tap. */

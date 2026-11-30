@@ -6,6 +6,7 @@ import type { NveWarningRaw } from '../types';
 import { $, esc, fmtDate, fmtTime, txt } from '../util';
 import { heightSVG, problemIcon, roseSVG } from './icons';
 import { historyHTML } from './history';
+import { seasonHTML } from './season';
 import { obsListHTML, wireObsList } from './obsHtml';
 import { pointHit, pointLine, windLine } from './point';
 
@@ -57,6 +58,7 @@ export function renderDetail(onOpenObs: (regId: number) => void): void {
   if (txt(W.EmergencyWarning)) html += `<div class="alert"><b>Varsel om naturlig utløste skred.</b> ${esc(W.EmergencyWarning)}</div>`;
   if (txt(W.AvalancheDanger)) html += `<p class="wtext">${esc(W.AvalancheDanger)}</p>`;
   html += historyHTML(r);
+  html += seasonHTML(r);
 
   if (w && w.problems.length) {
     html +=

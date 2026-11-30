@@ -1,5 +1,6 @@
 import * as L from 'leaflet';
 import { NVE_API } from '../config';
+import { dangerDays, datesBack, HISTORY_DAYS, type DangerDay, type NveSimpleRaw } from '../domain/history';
 import { parseProblem } from '../domain/problems';
 import type { LatLngTuple, NveRegionRaw, NveRegionSummaryRaw, Region, Warning } from '../types';
 import { type Fetched, withStored } from '../offline/dataCache';
@@ -60,4 +61,23 @@ function parseWarnings(data: NveRegionSummaryRaw[], date: string): Map<number, W
     });
   }
   return byId;
+}
+
+/**
+ * The danger level every region had on each of the HISTORY_DAYS days ending with
+ * `end` (YYYY-MM-DD), from NVE's short warnings: one request for all regions
+ * (about 0.5 MB). Stored on the device per end date.
+ */
+export async function fetchDangerHistory(end: string): Promise<Fetched<Map<number, DangerDay[]>>> {
+  const dates = datesBack(end, HISTORY_DAYS);
+  const { data, savedAt } = await withStored('dangers', end, async () => {
+    const raw = await getJson<{ Id: number; AvalancheWarningList?: NveSimpleRaw[] }[]>(
+      `${NVE_API}/RegionSummary/Simple/1/${dates[0]}/${end}`,
+    ).catch((e) => {
+      throw new Error('Varselhistorikk: ' + (e as Error).message);
+    });
+    // Only the levels are kept (the texts would make the stored copy ten times bigger).
+    return raw.map((r) => [r.Id, dangerDays(r.AvalancheWarningList ?? [], dates)] as [number, DangerDay[]]);
+  });
+  return { data: new Map(data), savedAt };
 }

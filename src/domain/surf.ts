@@ -11,6 +11,13 @@ import type { SurfSpot } from './surfSpots';
  * Every cut-off marked "ours" is our own choice, not tested against observed surf.
  */
 
+/** One wave train from the model: a swell or the wind sea. Height m, period s, direction it comes from °. */
+export interface WavePart {
+  h: number;
+  t: number;
+  dir: number;
+}
+
 export interface SurfHour {
   /** ms */
   time: number;
@@ -30,6 +37,12 @@ export interface SurfHour {
   windDir: number | null;
   /** Sea surface temperature, °C. */
   sst: number | null;
+  /**
+   * Every wave train the model splits the sea into (primary, secondary and
+   * tertiary swell, wind sea), for the energy. Missing in forecasts stored
+   * before it was fetched.
+   */
+  parts?: WavePart[];
 }
 
 /* ---------- directions ---------- */
@@ -98,6 +111,42 @@ const G = 9.81;
 export function breakerHeight(h0: number, t: number): number {
   if (!(h0 > 0) || !(t > 0)) return 0;
   return 0.39 * G ** 0.2 * (t * h0 * h0) ** 0.4;
+}
+
+/** Sea water density, kg/m³. */
+const RHO = 1025;
+/**
+ * Wave energy (kJ) of a deep-water swell of significant height H (m) and
+ * period T (s): the energy in one wavelength along 1 m of crest,
+ * E = ρgH²/8 · L with L = gT²/2π, so E = ρg²H²T²/16π (about 2 kJ × H² × T²).
+ * The same kind of number surf-forecast.com shows as "kJ": it weighs period as
+ * hard as height, so 1 m at 14 s carries twice the punch of 1 m at 10 s.
+ */
+export function waveEnergyKj(h: number | null | undefined, t: number | null | undefined): number | null {
+  if (h == null || t == null || !(h >= 0) || !(t > 0)) return null;
+  return (RHO * G * G * h * h * t * t) / (16 * Math.PI) / 1000;
+}
+
+/** Energy of the hour's primary swell (the waves the rating uses), kJ, on open sea. */
+export function hourEnergyKj(h: SurfHour): number | null {
+  const useSwell = h.swellH != null && h.swellH > 0 && h.swellT != null;
+  return useSwell ? waveEnergyKj(h.swellH, h.swellT) : waveEnergyKj(h.waveH, h.waveT);
+}
+
+/**
+ * Wave energy headed for the spot, kJ: the sum over every wave train (swells
+ * and wind sea) that comes from inside the spot's swell window, counted in
+ * full, as surf-forecast.com does (it leaves out waves from the wrong
+ * direction). Compared over a week at all spots in December 2026, its kJ was
+ * 2.0 × H²T² per train, like waveEnergyKj; summing all trains instead of the
+ * primary swell took NOAA from about a third of its number to about 0.8.
+ * Without the trains (an old stored forecast) it falls back to hourEnergyKj.
+ */
+export function spotEnergyKj(spot: Pick<SurfSpot, 'swellFrom' | 'window'>, h: SurfHour): number | null {
+  if (!h.parts?.length) return hourEnergyKj(h);
+  let sum = 0;
+  for (const p of h.parts) if (swellFactor(p.dir, spot) > 0) sum += waveEnergyKj(p.h, p.t) ?? 0;
+  return sum;
 }
 
 /* ---------- rating ---------- */
@@ -253,6 +302,8 @@ export function toSurfHours(marine: OmLocation, wind: OmLocation | null): SurfHo
     const j = windAt.get(t);
     const wv = (k: string) => (j === undefined ? null : num(w?.[k]?.[j]));
     const swellT = period(at('swell_wave_peak_period')) ?? period(at('swell_wave_period'));
+    const part = (h: number | null, t: number | null, dir: number | null): WavePart[] =>
+      h != null && h > 0 && t != null && dir != null ? [{ h, t, dir }] : [];
     const hour: SurfHour = {
       time: t * 1000,
       // No period means no swell partition: a 0 m height with it is "no data", not flat sea.
@@ -267,6 +318,12 @@ export function toSurfHours(marine: OmLocation, wind: OmLocation | null): SurfHo
       windGust: wv('wind_gusts_10m'),
       windDir: wv('wind_direction_10m'),
       sst: at('sea_surface_temperature'),
+      parts: [
+        ...part(at('swell_wave_height'), swellT, at('swell_wave_direction')),
+        ...part(at('secondary_swell_wave_height'), period(at('secondary_swell_wave_period')), at('secondary_swell_wave_direction')),
+        ...part(at('tertiary_swell_wave_height'), period(at('tertiary_swell_wave_period')), at('tertiary_swell_wave_direction')),
+        ...part(at('wind_wave_height'), period(at('wind_wave_peak_period')) ?? period(at('wind_wave_period')), at('wind_wave_direction')),
+      ],
     };
     if (hour.swellH == null && hour.waveH == null) return;
     out.push(hour);

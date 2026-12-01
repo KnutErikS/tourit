@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  angDiff, bestOfDay, breakerHeight, hourAt, kmBetween, nearestSpot, rateHour, runs, scoreName, swellFactor, toSurfHours, windClass, windRel, type SurfHour,
+  angDiff, bestOfDay, breakerHeight, hourAt, kmBetween, nearestSpot, rateHour, runs, scoreName, swellFactor, toSurfHours, waveEnergyKj, hourEnergyKj, spotEnergyKj, windClass, windRel, type SurfHour,
 } from '../src/domain/surf.ts';
 import { SURF_SPOTS, type SurfSpot } from '../src/domain/surfSpots.ts';
 
@@ -42,6 +42,41 @@ test('breakerHeight grows with period (Komar & Gaughan)', () => {
   assert.ok(long > short);
   assert.ok(Math.abs(breakerHeight(1, 10) - 1.55) < 0.02);
   assert.equal(breakerHeight(0, 10), 0);
+});
+
+test('waveEnergyKj: rho g^2 H^2 T^2 / 16 pi, in kJ', () => {
+  assert.ok(Math.abs(waveEnergyKj(1, 10)! - 196.3) < 0.5);
+  // Twice the height is four times the energy; so is twice the period.
+  assert.ok(Math.abs(waveEnergyKj(2, 10)! / waveEnergyKj(1, 10)! - 4) < 1e-9);
+  assert.ok(Math.abs(waveEnergyKj(1, 20)! / waveEnergyKj(1, 10)! - 4) < 1e-9);
+  assert.equal(waveEnergyKj(0, 10), 0);
+  assert.equal(waveEnergyKj(1, 0), null);
+  assert.equal(waveEnergyKj(null, 10), null);
+});
+
+test('hourEnergyKj uses the swell, else all waves', () => {
+  assert.equal(hourEnergyKj(hour({})), waveEnergyKj(1.2, 11));
+  assert.equal(hourEnergyKj(hour({ swellH: null, swellT: null })), waveEnergyKj(1.4, 10));
+});
+
+test('spotEnergyKj sums every wave train from the spot\'s window, leaves out the rest', () => {
+  const parts = [{ h: 1.2, t: 11, dir: 270 }, { h: 0.8, t: 6, dir: 300 }, { h: 1, t: 9, dir: 90 }];
+  const e = spotEnergyKj(spot, hour({ parts }))!;
+  // W and WNW count (inside 2.5 × 45°), the swell from the east does not.
+  assert.ok(Math.abs(e - (waveEnergyKj(1.2, 11)! + waveEnergyKj(0.8, 6)!)) < 1e-9);
+  // Old stored hours without trains: the primary swell.
+  assert.equal(spotEnergyKj(spot, hour({})), hourEnergyKj(hour({})));
+  assert.equal(spotEnergyKj(spot, hour({ parts: [{ h: 1, t: 9, dir: 90 }] })), 0);
+});
+
+test('toSurfHours collects the wave trains, skipping empty ones', () => {
+  const [h] = toSurfHours({ hourly: {
+    time: [100], swell_wave_height: [1.5], swell_wave_period: [10], swell_wave_peak_period: [12], swell_wave_direction: [280],
+    secondary_swell_wave_height: [0.5], secondary_swell_wave_period: [8], secondary_swell_wave_direction: [250],
+    tertiary_swell_wave_height: [0], tertiary_swell_wave_period: [0], tertiary_swell_wave_direction: [10],
+    wind_wave_height: [0.6], wind_wave_period: [4], wind_wave_peak_period: [null], wind_wave_direction: [200], wave_height: [1.7],
+  } }, null);
+  assert.deepEqual(h.parts, [{ h: 1.5, t: 12, dir: 280 }, { h: 0.5, t: 8, dir: 250 }, { h: 0.6, t: 4, dir: 200 }]);
 });
 
 test('clean groundswell with offshore wind rates high', () => {

@@ -1,6 +1,6 @@
 import { SURF_MODELS, type SpotForecast, type SurfModel } from '../api/surf';
 import {
-  DAY_FROM_H, DAY_TO_H, bestOfDay, dayStart, hourAt, rateHour, scoreName, WIND_NAME, type SurfHour, type SurfRating,
+  DAY_FROM_H, DAY_TO_H, bestOfDay, dayStart, hourAt, rateHour, spotEnergyKj, scoreName, WIND_NAME, type SurfHour, type SurfRating,
 } from '../domain/surf';
 import { KIND_NAME, SURF_SPOTS, type SurfSpot } from '../domain/surfSpots';
 import { closeSurfPopup, drawSurfMarkers } from '../layers/surf';
@@ -79,6 +79,12 @@ const from = (a: Rated | null) => (a && hasBoth() ? ` (${SURF_MODELS[a.model].sh
 /** Breaking height as shown: "0" under 0.3 m (flat), "–" without data. */
 const bh = (x: number | null | undefined) => (x == null ? '–' : x < 0.3 ? '0' : r1(x));
 const hx = (x: number | null | undefined) => (x == null ? '–' : r1(x));
+/** Wave energy headed for the spot, whole kJ ("–" without data). */
+const kj = (spot: SurfSpot, h: SurfHour | null | undefined) => {
+  const e = h ? spotEnergyKj(spot, h) : null;
+  return e == null ? '–' : String(Math.round(e));
+};
+const ENERGY_TITLE = 'Bølgeenergi på åpent hav, kJ, som på surf-forecast.com: alle dønninger og vindsjø som kommer inn mot spotten. Lang periode gir mye mer kraft av samme høyde';
 /** "1,2 / 1,7" in the fixed order of MODELS (DWD/ECMWF, then NOAA). */
 const pair = (vals: string[]) => vals.join(' / ');
 const PAIR_TITLE = MODELS.map((m) => SURF_MODELS[m].short).join(' / ');
@@ -95,6 +101,7 @@ function compareTable(spot: SurfSpot, t: number): string {
       <tr><th>Vurdering</th>${cell((a) => badge(a.rating, 'sp-badge mini'))}</tr>
       <tr><th title="Anslått høyde på brytende bølger ved spotten">Bryter</th>${cell((a) => (a.rating.size == null ? '–' : a.rating.size < 0.3 ? 'flatt' : `ca. ${r1(a.rating.size)} m`))}</tr>
       <tr><th title="Dønningen på åpent hav">Dønning</th>${cell((a) => `${hx(a.hour.swellH)} m${a.hour.swellT != null ? ` · ${Math.round(a.hour.swellT)} s` : ''}${a.hour.swellDir != null ? `<small>fra ${dirName(a.hour.swellDir)} ${arrow(a.hour.swellDir)}</small>` : ''}`)}</tr>
+      <tr><th title="${ENERGY_TITLE}">Energi</th>${cell((a) => `${kj(spot, a.hour)} kJ`)}</tr>
       <tr><th title="Dønning og vindsjø, åpent hav">Totalt</th>${cell((a) => `${hx(a.hour.waveH)} m`)}</tr>
     </tbody></table>`;
 }
@@ -114,8 +121,9 @@ function nowCell(spot: SurfSpot, at: Rated | null, t: number | null): string {
   const swell = swellH
     ? `dønning ${swellH} m${h.swellDir != null ? ` fra ${dirName(h.swellDir)} ${arrow(h.swellDir)}` : ''}`
     : h.swellDir != null ? `fra ${dirName(h.swellDir)} ${arrow(h.swellDir)}` : '';
+  const energy = ats ? pair(ats.map((a) => kj(spot, a?.hour))) : kj(spot, h);
   const wind = h.windSpeed != null && h.windDir != null ? `vind ${Math.round(h.windSpeed)} m/s ${r.wind ? WIND_NAME[r.wind] : ''}` : '';
-  return `<span class="sp-now"><span title="Anslått høyde på brytende bølger ved spotten">${size}${period}</span>${swell ? `<small>${swell}</small>` : ''}${wind ? `<small>${wind}</small>` : ''}</span>`;
+  return `<span class="sp-now"><span title="Anslått høyde på brytende bølger ved spotten">${size}${period}</span>${swell ? `<small>${swell}</small>` : ''}${energy !== '–' && energy !== '– / –' ? `<small title="${ENERGY_TITLE}">energi ${energy} kJ</small>` : ''}${wind ? `<small>${wind}</small>` : ''}</span>`;
 }
 
 /** The next days' best rating; buttons that pick the day in the list, plain cells in the map popup. */
@@ -152,7 +160,8 @@ function dayTable(spot: SurfSpot): string {
     const ats = both ? MODELS.map((m) => ratingAt(spot, t, m)) : null;
     const size = ats ? pair(ats.map((a) => bh(a?.rating.size))) : r.size == null ? '–' : r.size < 0.3 ? 'flatt' : r1(r.size);
     const swellH = ats ? pair(ats.map((a) => hx(a?.hour.swellH))) : h.swellH != null ? r1(h.swellH) : null;
-    const swell = swellH != null ? `${swellH} m ${h.swellT != null ? `${Math.round(h.swellT)} s` : ''} ${h.swellDir != null ? arrow(h.swellDir) : ''}` : '–';
+    const energy = ats ? pair(ats.map((a) => kj(spot, a?.hour))) : kj(spot, h);
+    const swell = swellH != null ? `${swellH} m ${h.swellT != null ? `${Math.round(h.swellT)} s` : ''} ${h.swellDir != null ? arrow(h.swellDir) : ''}<small>${energy} kJ</small>` : '–';
     const wind = h.windSpeed != null
       ? `${Math.round(h.windSpeed)}${h.windGust != null ? ` (${Math.round(h.windGust)})` : ''} ${h.windDir != null ? arrow(h.windDir) : ''}<small>${r.wind ? WIND_NAME[r.wind] : ''}</small>`
       : '–';
@@ -160,7 +169,7 @@ function dayTable(spot: SurfSpot): string {
   }
   if (!rows.length) return '<p class="empty">Ingen timer igjen av denne dagen i varselet.</p>';
   return `${both ? `<p class="sp-cmp-key">Bryter og dønning: ${esc(PAIR_TITLE)}. Vurdering, periode og retning: modellen som gir best vurdering.</p>` : ''}<table class="sp-tab"><caption>${esc(shortDate(date))}</caption>
-    <thead><tr><th>Kl.</th><th></th><th title="Anslått høyde på brytende bølger ved spotten, m${both ? ` (${PAIR_TITLE})` : ''}">Bryter</th><th title="Dønningen på åpent hav: høyde${both ? ` (${PAIR_TITLE})` : ''}, periode og retning">Dønning (hav)</th><th title="Vind og vindkast, m/s">Vind</th></tr></thead>
+    <thead><tr><th>Kl.</th><th></th><th title="Anslått høyde på brytende bølger ved spotten, m${both ? ` (${PAIR_TITLE})` : ''}">Bryter</th><th title="Dønningen på åpent hav: høyde${both ? ` (${PAIR_TITLE})` : ''}, periode og retning. Under: bølgeenergi, kJ">Dønning (hav)</th><th title="Vind og vindkast, m/s">Vind</th></tr></thead>
     <tbody>${rows.join('')}</tbody></table>`;
 }
 
@@ -204,6 +213,7 @@ const ABOUT = `<details class="ws"><summary>Slik vurderes det</summary><div>
     <li><b>Vind:</b> fralands eller stille holder bølgene rene. Sideveis trekker ett, pålands to, og sterk vind (fra 9 m/s) ett til.</li>
   </ul>
   <p class="desc"><b>To tall:</b> det store tallet («ca. 1,2 m») er vårt anslag for brytende bølger ved spotten. «Dønning» er høyden på åpent hav, det samme som andre surfesider som surf-forecast.com viser. Kommer dønningen fra siden, blir det store tallet mye mindre enn dønningen.</p>
+  <p class="desc"><b>Energi (kJ):</b> hvor mye kraft det er i bølgene på åpent hav, regnet fra høyde og periode (E = ρg²H²T²/16π, energien i én bølgelengde langs 1 m bølgekam). Som på surf-forecast.com legges alle dønninger og vindsjøen sammen, men bare de som kommer inn mot spotten. Tallet blir som regel litt lavere enn hos dem, og modellene kan være uenige om høyden. Perioden teller like mye som høyden: 1 m med 14 s har dobbelt så mye energi som 1 m med 10 s. Noen spotter trenger mye energi for å bryte skikkelig, andre blir for kraftige.</p>
   <p class="desc"><b>To modeller:</b> høydene vises som «DWD/ECMWF / NOAA». NOAA GFS-Wave er samme modellfamilie som surf-forecast.com bruker. Modellene får vind fra ulike værmodeller og gir ofte ulik høyde. Tallet 0–5 og fargene er den beste av de to (det lønner seg å sjekke når én modell ser mer lovende ut), og perioden og retningen som vises er fra den.</p>
   <p class="desc">Fargene på dagene viser beste time mellom kl. ${DAY_FROM_H} og ${DAY_TO_H}. Lokale forhold som sandbanker, tidevann og ly bak øyer er ikke med, så se alltid selv før du går uti.</p>
 </div></details>`;
@@ -267,6 +277,7 @@ function popupFor(spot: SurfSpot): HTMLElement {
     body = `${cmp}<dl class="facts sp-facts">
         ${cmp ? '' : `<dt>Bryter</dt><dd>${size} <span class="sp-hint">(anslått ved spotten)</span></dd>
         <dt>Dønning</dt><dd>${swell} <span class="sp-hint">(åpent hav)</span></dd>
+        ${spotEnergyKj(spot, h) != null ? `<dt>Energi</dt><dd>${kj(spot, h)} kJ <span class="sp-hint">(åpent hav, bølger inn mot spotten)</span></dd>` : ''}
         ${h.waveH != null ? `<dt>Totalt</dt><dd>${r1(h.waveH)} m <span class="sp-hint">(dønning og vindsjø, åpent hav)</span></dd>` : ''}`}
         <dt>Vind</dt><dd>${wind}</dd>
         ${h.sst != null ? `<dt>Sjøtemp.</dt><dd>${r1(h.sst)} °C</dd>` : ''}

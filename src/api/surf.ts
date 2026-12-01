@@ -17,7 +17,9 @@ import { getJson } from '../util';
 const MARINE_VARS = [
   'wave_height', 'wave_direction', 'wave_period', 'wave_peak_period',
   'swell_wave_height', 'swell_wave_direction', 'swell_wave_period', 'swell_wave_peak_period',
-  'wind_wave_height', 'sea_surface_temperature',
+  'secondary_swell_wave_height', 'secondary_swell_wave_direction', 'secondary_swell_wave_period',
+  'tertiary_swell_wave_height', 'tertiary_swell_wave_direction', 'tertiary_swell_wave_period',
+  'wind_wave_height', 'wind_wave_direction', 'wind_wave_period', 'wind_wave_peak_period', 'sea_surface_temperature',
 ];
 const WIND_VARS = ['wind_speed_10m', 'wind_direction_10m', 'wind_gusts_10m'];
 const DAYS = 7;
@@ -44,8 +46,10 @@ export interface SpotForecast {
 /** One answer per model, kept for TTL_MS. */
 const memory = new Map<string, { data: SpotForecast[]; expires: number }>();
 
-const coords = (spots: SurfSpot[]) =>
-  `latitude=${spots.map((s) => s.lat).join(',')}&longitude=${spots.map((s) => s.lng).join(',')}`;
+const coords = (pts: { lat: number; lng: number }[]) =>
+  `latitude=${pts.map((s) => s.lat).join(',')}&longitude=${pts.map((s) => s.lng).join(',')}`;
+/** Where to ask a model for waves: NOAA's 25 km grid has no sea cell by some spots, so those name one further out. */
+const wavePoint = (s: SurfSpot, model: SurfModel) => (model === 'ncep_gfswave025' && s.noaaAt ? s.noaaAt : s);
 
 export async function fetchSurf(spots: SurfSpot[], model: SurfModel = 'best_match'): Promise<Fetched<SpotForecast[]>> {
   const key = `${model}|${spots.map((s) => s.id).join(',')}`;
@@ -53,10 +57,11 @@ export async function fetchSurf(spots: SurfSpot[], model: SurfModel = 'best_matc
   if (hit && hit.expires > Date.now()) return { data: hit.data, savedAt: null };
   // Stored per model: the default keeps its old key, so a copy stored before the choice existed still counts.
   return withStored('surf', model === 'best_match' ? 'all' : model, async () => {
-    const q = `${coords(spots)}&forecast_days=${DAYS}&timeformat=unixtime`;
+    const days = `forecast_days=${DAYS}&timeformat=unixtime`;
+    const q = `${coords(spots)}&${days}`;
     const [marine, wind] = await Promise.all([
       getJson<OmLocation | OmLocation[]>(
-        `${OPEN_METEO_MARINE_API}/marine?${q}&hourly=${MARINE_VARS.join(',')}&cell_selection=sea${model === 'best_match' ? '' : `&models=${model}`}`,
+        `${OPEN_METEO_MARINE_API}/marine?${coords(spots.map((s) => wavePoint(s, model)))}&${days}&hourly=${MARINE_VARS.join(',')}&cell_selection=sea${model === 'best_match' ? '' : `&models=${model}`}`,
       ),
       // Waves without wind are still worth showing: the rating then leaves the wind out.
       getJson<OmLocation | OmLocation[]>(`${OPEN_METEO_API}/forecast?${q}&hourly=${WIND_VARS.join(',')}&wind_speed_unit=ms`).catch(() => null),

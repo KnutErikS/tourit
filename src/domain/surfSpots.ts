@@ -31,6 +31,12 @@ export interface SurfSpot {
   offshoreFrom: number;
   /** Half-width of the swell window, degrees (default SWELL_WINDOW in domain/surf.ts). */
   window?: number;
+  /**
+   * Forecast point for NOAA GFS-Wave when its 25 km grid has no sea cell near
+   * the spot (it then answers 0 m): the nearest cell out to sea in the spot's
+   * swell direction.
+   */
+  noaaAt?: { lat: number; lng: number };
   /** Short local knowledge: hazards, tide, which way it breaks. */
   note?: string;
 }
@@ -44,7 +50,7 @@ export const KIND_NAME: Record<SpotKind, string> = {
 
 export const SURF_SPOTS: SurfSpot[] = [
   // Skagerrak: only works with strong southerly swell.
-  { id: 'saltstein', name: 'Saltstein', area: 'Larvik', lat: 58.96, lng: 9.85, kind: 'reef', swellFrom: 202.5, offshoreFrom: 45, window: 30,
+  { id: 'saltstein', name: 'Saltstein', area: 'Larvik', lat: 58.96, lng: 9.85, kind: 'reef', swellFrom: 202.5, offshoreFrom: 45, window: 30, noaaAt: { lat: 58.75, lng: 9.75 },
     note: 'Virker sjelden, trenger kraftig sørlig dønning inn Skagerrak. Steiner i line-up.' },
   { id: 'njerve', name: 'Njerve Pipeline', area: 'Lindesnes', lat: 58.04, lng: 7.17, kind: 'beach', swellFrom: 202.5, offshoreFrom: 0, window: 30,
     note: 'Svært skjermet, bryter sjelden.' },
@@ -63,7 +69,7 @@ export const SURF_SPOTS: SurfSpot[] = [
   { id: 'hellesto', name: 'Hellestø', area: 'Jæren', lat: 58.85, lng: 5.56, kind: 'beach', swellFrom: 292.5, offshoreFrom: 112.5,
     note: 'Venstre og høyre.' },
   // Stad
-  { id: 'hoddevik', name: 'Hoddevik', area: 'Stad', lat: 62.12, lng: 5.16, kind: 'beach', swellFrom: 315, offshoreFrom: 135,
+  { id: 'hoddevik', name: 'Hoddevik', area: 'Stad', lat: 62.12, lng: 5.16, kind: 'beach', swellFrom: 315, offshoreFrom: 135, window: 20, noaaAt: { lat: 62.25, lng: 5 },
     note: 'Mest venstre. Surfbart på alt tidevann, litt ly for nordavind.' },
   { id: 'ervika', name: 'Ervika', area: 'Stad', lat: 62.17, lng: 5.11, kind: 'point', swellFrom: 315, offshoreFrom: 135,
     note: 'Høyre. Best rundt fjære. Skipsvraket er en fare.' },
@@ -80,6 +86,6 @@ export const SURF_SPOTS: SurfSpot[] = [
   // Lofoten
   { id: 'unstad', name: 'Unstad', area: 'Lofoten', lat: 68.27, lng: 13.58, kind: 'point', swellFrom: 292.5, offshoreFrom: 90,
     note: 'Venstre langs odden, rask og seksjonerende.' },
-  { id: 'kvalnes', name: 'Kvalnes', area: 'Lofoten', lat: 68.35, lng: 13.97, kind: 'beach', swellFrom: 0, offshoreFrom: 225,
+  { id: 'kvalnes', name: 'Kvalnes', area: 'Lofoten', lat: 68.35, lng: 13.97, kind: 'beach', swellFrom: 0, offshoreFrom: 225, noaaAt: { lat: 68.5, lng: 14 },
     note: 'Vender mot nord. Venstre og høyre.' },
 ];

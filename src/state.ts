@@ -1,6 +1,6 @@
 import type { Picked, Region, RegobsObs } from './types';
 
-export type Sport = 'ski' | 'surf' | 'climb' | 'ice';
+export type Sport = 'ski' | 'surf' | 'climb' | 'ice' | 'kayak';
 
 /**
  * Shared, mutable app state. Kept deliberately small: modules read from it,

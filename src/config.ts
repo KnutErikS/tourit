@@ -29,6 +29,15 @@ export const OVERPASS_API = 'https://overpass-api.de/api/interpreter';
  * the road webcams as a WFS layer; no registration or key. NLOD licence: credit Statens vegvesen.
  */
 export const VEGVESEN_WFS = 'https://ogckart-sn1.atlas.vegvesen.no/datex_3_1/wfs';
+/**
+ * NVE's hydrology map layer (what sildre.nve.no draws its stations from): one row
+ * per station and parameter with the latest reading, its time and the change since
+ * the reading before. Public, no key, CORS-enabled (unlike HydAPI, which needs a key).
+ * Used for the gauges on the kayak rivers (api/gauges.ts).
+ */
+export const NVE_HYDRO_LAYER = 'https://gis3.nve.no/map/rest/services/Mapservices/HydrologiPortal/MapServer/0';
+/** A gauge's own page on Sildre (graphs, history). */
+export const sildreUrl = (id: string) => `https://sildre.nve.no/station/${id}`;
 export const DTM_URL = 'https://hoydedata.no/arcgis/rest/services/DTM/ImageServer/exportImage';
 export const BRATT_URL = 'https://gis3.nve.no/arcgis/rest/services/wmts/Bratthet_2024/MapServer';
 export const BRATT_TILE_URL = `${BRATT_URL}/tile/{z}/{y}/{x}`;

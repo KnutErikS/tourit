@@ -724,18 +724,18 @@ dialog.dlg .dlg-list{margin:0 0 10px;padding-left:18px;display:grid;gap:6px}
 .cam-note{margin:0;font-size:11px;color:var(--muted);line-height:1.35}
 
 /* Sport: elements marked data-sport only show for their sport (ui/sport.ts). */
-body[data-sport="ski"] [data-sport]:not([data-sport~="ski"]),body[data-sport="surf"] [data-sport]:not([data-sport~="surf"]),body[data-sport="climb"] [data-sport]:not([data-sport~="climb"]),body[data-sport="ice"] [data-sport]:not([data-sport~="ice"]){display:none!important}
-.sport{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--line);border-radius:7px;overflow:hidden}
+body[data-sport="ski"] [data-sport]:not([data-sport~="ski"]),body[data-sport="surf"] [data-sport]:not([data-sport~="surf"]),body[data-sport="climb"] [data-sport]:not([data-sport~="climb"]),body[data-sport="ice"] [data-sport]:not([data-sport~="ice"]),body[data-sport="kayak"] [data-sport]:not([data-sport~="kayak"]){display:none!important}
+.sport{display:grid;grid-template-columns:repeat(5,auto);border:1px solid var(--line);border-radius:7px;overflow:hidden}
 .sport button{border:0;background:var(--panel);color:var(--muted);padding:4px 10px;font-family:var(--f-display),sans-serif;font-size:14px;font-weight:600;letter-spacing:.03em}
 .sport button+button{border-left:1px solid var(--line)}
 .sport button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
 .sport button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
-@media (max-width:640px){.sport button{padding:6px 8px;font-size:15px}}
+@media (max-width:640px){.sport button{padding:6px 6px;font-size:14px}}
 /* The tab row: only the current sport's tabs take a column. */
 .tabs{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:auto}
 /* The header's one column never grows past the panel: the source credits shrink (ellipsis) to make room for the sport switch. */
 #panel header{grid-template-columns:minmax(0,1fr)}
-#tab-layers section.layer:is(#sec-skred,#sec-surf,#sec-climb,#sec-ice){border-top:0}
+#tab-layers section.layer:is(#sec-skred,#sec-surf,#sec-climb,#sec-ice,#sec-kayak){border-top:0}
 
 /* Surf: rating colours, 0 (flat) to 5, -1 = no data. */
 .sc-1{--sc:transparent;--sc-ink:var(--muted)}
@@ -1003,3 +1003,29 @@ span.sp-day{display:block;text-align:center}
   text-align:center;white-space:normal;text-decoration:none;font:500 13px var(--f-body),sans-serif;
   background:var(--chip);color:var(--fg);border:1px solid var(--line);border-radius:6px}
 .leaflet-bar .base-menu a.base-nib:hover,.leaflet-bar .base-menu a.base-nib:focus-visible{border-color:var(--accent);background:var(--chip)}
+
+/* Kajakk: the water now against the guide's levels (ui/kayak.ts, layers/kayak.ts). */
+.lv-under{--sc:#b5bec8;--sc-ink:#16202b}.lv-low{--sc:#9fd4ee;--sc-ink:#0b1c2b}.lv-good{--sc:#2e9e5b;--sc-ink:#fff}
+.lv-high{--sc:#f0a03c;--sc-ink:#2a1500}.lv-over{--sc:#d92b20;--sc-ink:#fff}.lv-none{--sc:#fff;--sc-ink:#5b6876}
+.kk-scale div{background:var(--sc);color:var(--sc-ink)}
+.kk-hit{display:grid;place-items:center}
+.kk{width:30px;height:30px;border-radius:50%;background:var(--sc);color:var(--sc-ink);border:2px solid #fff;box-shadow:0 0 0 1px rgba(11,18,32,.7),0 1px 4px rgba(0,0,0,.35);display:grid;place-items:center;box-sizing:border-box;font:500 10px var(--f-mono),monospace;letter-spacing:-.03em;cursor:pointer}
+.kk b{font-weight:500}
+.kk.lv-none b{color:#8a96a3}
+.kk.ind{border-style:dashed;border-color:#0b1220}
+.kk.old{opacity:.6}
+.kk.sel{box-shadow:0 0 0 2px #0b1220,0 0 0 5px rgba(255,255,255,.85),0 2px 6px rgba(0,0,0,.4)}
+.kk-cl{border-radius:9px;background:var(--sc);color:var(--sc-ink);border:2px solid #fff;box-shadow:0 0 0 1px rgba(11,18,32,.7),0 1px 4px rgba(0,0,0,.35);display:grid;place-items:center;box-sizing:border-box;font:600 11.5px var(--f-mono),monospace;cursor:pointer}
+.kk-line{stroke:#0b4a86;stroke-width:3;stroke-dasharray:6 6;fill:none}
+.kk-take{stroke:#fff;stroke-width:2;fill:#0b4a86;fill-opacity:1}
+.sp-badge.kk-badge{width:auto;min-width:34px;padding:0 4px;box-sizing:border-box;font-size:14px;letter-spacing:-.02em}
+.sp-badge.kk-badge.lv-none{border:1px dashed var(--line);background:transparent;color:var(--muted)}
+.kk-trend{font-weight:700}
+.kk-area{margin:8px 0 0;font-family:var(--f-display),sans-serif;font-size:15px;font-weight:600;color:var(--muted)}
+.kk-area:first-child{margin-top:0}
+.kk-bar{position:relative;height:12px;border-radius:6px;overflow:hidden;background:var(--chip);margin:6px 0 0}
+.kk-bar span{position:absolute;top:0;bottom:0;background:var(--sc)}
+.kk-now{position:absolute;top:-1px;bottom:-1px;width:4px;margin-left:-2px;background:#0b1220;border:1px solid #fff;border-radius:2px}
+.kk-ticks{position:relative;height:14px;font:10.5px var(--f-mono),monospace;color:var(--muted)}
+.kk-ticks i{position:absolute;transform:translateX(-50%);font-style:normal;white-space:nowrap}
+.kk-key{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--sc);border:1px solid rgba(11,18,32,.5);vertical-align:-1px}

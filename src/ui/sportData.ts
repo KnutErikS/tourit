@@ -1,5 +1,6 @@
 import { count } from '../analytics/count';
 import { fetchCrags } from '../api/crags';
+import { fetchGauges } from '../api/gauges';
 import { fetchIceObs } from '../api/ice';
 import { fetchSurf, SURF_MODELS, type SurfModel } from '../api/surf';
 import { SURF_SPOTS } from '../domain/surfSpots';
@@ -10,11 +11,12 @@ import { $, storedNote } from '../util';
 import { cragCount, renderClimb, setClimbStatus, setCrags } from './climb';
 import { todayIso } from './format';
 import { renderIce, setIceObs, setIceStatus } from './ice';
+import { renderKayak, setGauges, setKayakStatus } from './kayak';
 import { setSurfData, setSurfStatus } from './surf';
 
 /**
- * Loading the data behind the Surf, Klatring and Skøyter tabs: the wave forecast
- * for the spots, the list of crags, and the ice observations. main.ts calls these when a sport is chosen, at
+ * Loading the data behind the Surf, Klatring, Skøyter and Kajakk tabs: the wave forecast
+ * for the spots, the list of crags, the ice observations and the river gauges. main.ts calls these when a sport is chosen, at
  * start-up and when the app comes back to the foreground; the tabs themselves
  * (ui/surf.ts, ui/climb.ts, ui/ice.ts) draw what they are handed.
  */
@@ -169,4 +171,47 @@ map.on('moveend', () => {
   if (state.sport !== 'ice') return;
   if (iceTimer) clearTimeout(iceTimer);
   iceTimer = setTimeout(renderIce, 250);
+});
+
+/**
+ * The latest readings at the kayak rivers' NVE gauges: fetched when Kajakk is
+ * chosen, and again after GAUGE_MAX_AGE (most gauges report hourly).
+ */
+const GAUGE_MAX_AGE = 20 * 60_000;
+let gaugesAt = 0;
+let gaugesLoading = false;
+export async function loadGauges(): Promise<void> {
+  if (gaugesLoading || Date.now() - gaugesAt < GAUGE_MAX_AGE) return;
+  gaugesLoading = true;
+  const el = $('kayak-layer-status');
+  const show = (text: string) => {
+    el.hidden = false;
+    el.textContent = text;
+  };
+  show('Henter vannføring fra NVE…');
+  try {
+    const { data, savedAt } = await fetchGauges();
+    if (savedAt !== null) count('fail-nve-hydro');
+    else gaugesAt = Date.now();
+    setGauges(data, storedNote(savedAt));
+    show(`${storedNote(savedAt)}${data.size} målestasjoner fra NVE`);
+  } catch (e) {
+    count('fail-nve-hydro');
+    const text =
+      e instanceof NotStoredError
+        ? 'Uten nett, og vannføringen er ikke lagret på enheten ennå.'
+        : `Fikk ikke hentet vannføring fra NVE (${(e as Error)?.message || 'nettverksfeil'}). Prøv igjen om litt.`;
+    setKayakStatus(text);
+    show(text);
+  } finally {
+    gaugesLoading = false;
+  }
+}
+
+/** "I kartutsnittet" follows the map (after it settles). */
+let kayakTimer: ReturnType<typeof setTimeout> | null = null;
+map.on('moveend', () => {
+  if (state.sport !== 'kayak') return;
+  if (kayakTimer) clearTimeout(kayakTimer);
+  kayakTimer = setTimeout(renderKayak, 250);
 });

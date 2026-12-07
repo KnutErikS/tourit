@@ -87,6 +87,13 @@ export const EVENTS = {
   'ice-days-1': 'Skøyter: siste døgn',
   'ice-days-7': 'Skøyter: siste 7 døgn',
   'ice-sort-near': 'Skøyter: sortert etter nærmest',
+  'tab-kayak': 'Fane: Kajakk',
+  'sport-kayak': 'Sport: Kajakk valgt',
+  'kayak-marker': 'Kajakk: elv trykket i kartet',
+  'kayak-list': 'Kajakk: elv åpnet i lista',
+  'kayak-sort-near': 'Kajakk: sortert etter nærmest',
+  'kayak-sort-area': 'Kajakk: sortert etter område',
+  'fail-nve-hydro': 'Feil: NVE vannføring (Sildre)',
 } as const;
 export type EventName = keyof typeof EVENTS;
 

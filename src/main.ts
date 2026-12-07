@@ -44,6 +44,7 @@ import { drawWebcams, webcamLayer } from './layers/webcams';
 import { surfLayer } from './layers/surf';
 import { climbLayer } from './layers/climb';
 import { iceLayer } from './layers/ice';
+import { kayakLayer } from './layers/kayak';
 import { siteOk, type WebcamSite } from './domain/webcams';
 import { EXTRA_WEBCAMS } from './domain/extraWebcams';
 import { map } from './map';
@@ -83,7 +84,8 @@ import { initTools, renderTools, setToolsActive } from './ui/tools';
 import { initSurf, openSpot, renderSurf } from './ui/surf';
 import { initClimb, openCrag, renderClimb } from './ui/climb';
 import { initIce, openIce, renderIce } from './ui/ice';
-import { loadCrags, loadIce, loadSurf, preloadCrags } from './ui/sportData';
+import { initKayak, openSection, renderKayak } from './ui/kayak';
+import { loadCrags, loadGauges, loadIce, loadSurf, preloadCrags } from './ui/sportData';
 import { initSport } from './ui/sport';
 import { initInfos } from './tools/infos';
 import { initRoute, isDrawing, refreshRouteRisk } from './ui/routePage';
@@ -384,6 +386,7 @@ function onForeground(): void {
   if (state.sport === 'surf') void loadSurf(); // refetches only once the data is old
   if (state.sport === 'climb') renderClimb(); // weather older than an hour is fetched again
   if (state.sport === 'ice') void loadIce(); // refetches only once the data is old
+  if (state.sport === 'kayak') void loadGauges(); // refetches only once the readings are old
   if (!state.regions.length) return;
   if (!syncClock() && (showingStored || Date.now() - loadedAt > STALE_MS)) go(state.date);
 }
@@ -462,9 +465,9 @@ bindToggle('l-snow', snowLayer);
 bindToggle('l-asp', aspectLayer);
 bindToggle('l-obs', obsGroup);
 bindToggle('l-cam', webcamLayer);
-// Surf spots, crags and ice: no checkbox, always on the map while their sport is chosen.
+// Surf spots, crags, ice and rivers: no checkbox, always on the map while their sport is chosen.
 function syncSportLayers(): void {
-  for (const [layer, sport] of [[surfLayer, 'surf'], [climbLayer, 'climb'], [iceLayer, 'ice']] as const) {
+  for (const [layer, sport] of [[surfLayer, 'surf'], [climbLayer, 'climb'], [iceLayer, 'ice'], [kayakLayer, 'kayak']] as const) {
     if (state.sport === sport) layer.addTo(map);
     else map.removeLayer(layer);
   }
@@ -565,7 +568,7 @@ $('demo').addEventListener('click', () => {
 
 /* ---------- tabs + panel ---------- */
 
-const TABS = ['layers', 'surf', 'climb', 'ice', 'warn', 'wx', 'tools'] as const;
+const TABS = ['layers', 'surf', 'climb', 'ice', 'kayak', 'warn', 'wx', 'tools'] as const;
 type Tab = (typeof TABS)[number];
 function setTab(t: Tab): void {
   for (const k of TABS) {
@@ -653,7 +656,12 @@ function onSport(s: Sport): void {
     setTab('ice');
     renderIce();
     void loadIce();
-  } else if (!$('tab-surf').hidden || !$('tab-climb').hidden || !$('tab-ice').hidden) {
+  } else if (s === 'kayak') {
+    count('sport-kayak');
+    setTab('kayak');
+    renderKayak();
+    void loadGauges();
+  } else if (!$('tab-surf').hidden || !$('tab-climb').hidden || !$('tab-ice').hidden || !$('tab-kayak').hidden) {
     setTab('layers');
   }
 }
@@ -893,6 +901,25 @@ initIce({
   },
 });
 
+/** The closest a river section is shown at from the list. */
+const RIVER_ZOOM = 13;
+initKayak({
+  onDetails: (id) => {
+    setTab('kayak');
+    openSection(id);
+  },
+  onShowOnMap: (_p, bounds) => {
+    resetSheet();
+    // The section is open in the list, so the map also shows its take-out and the line to it.
+    const fit = map.getBoundsZoom(L.latLngBounds(bounds).pad(0.4));
+    flyIntoView(L.latLngBounds(bounds).getCenter(), Math.min(RIVER_ZOOM, fit));
+  },
+  onWeather: (p) => {
+    void pickPoint(L.latLng(p.lat, p.lng));
+    setTab('wx');
+  },
+});
+
 /**
  * A shared link with a point (`/@lat,lng`): select it, show its warning, and keep it
  * in view beside the panel (PC) or above the bottom sheet (phone).
@@ -922,6 +949,9 @@ if (state.sport === 'surf') {
 } else if (state.sport === 'ice') {
   count('sport-ice');
   void loadIce();
+} else if (state.sport === 'kayak') {
+  count('sport-kayak');
+  void loadGauges();
 }
 setStatus('Henter varslingsregioner…', 'busy');
 fetchRegions()

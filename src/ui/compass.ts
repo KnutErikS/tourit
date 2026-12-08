@@ -86,13 +86,16 @@ function placeCompass(anchorSelector: string): void {
   const r = anchor.getBoundingClientRect();
   if (!r.height) return; // not laid out yet
   const gap = 10;
+  // The layout width, not innerWidth: on iOS innerWidth is the visible (zoomed) part of the
+  // page, which would push the compass and scale bar sideways after any page zoom.
+  const W = document.documentElement.clientWidth || window.innerWidth;
   el.style.top = `${Math.round(r.bottom + gap)}px`;
   // Centre the compass under the button.
-  el.style.right = `${Math.round(window.innerWidth - (r.left + r.right) / 2 - el.offsetWidth / 2)}px`;
+  el.style.right = `${Math.round(W - (r.left + r.right) / 2 - el.offsetWidth / 2)}px`;
   // The scale bar under the compass, right-aligned with the buttons.
   const slot = $('scale-slot');
   slot.style.top = `${Math.round(r.bottom + gap + el.offsetHeight + 8)}px`;
-  slot.style.right = `${Math.round(window.innerWidth - r.right)}px`;
+  slot.style.right = `${Math.round(W - r.right)}px`;
 }
 
 export function initCompass(onResetNorth: () => void, anchorSelector: string): void {

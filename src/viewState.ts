@@ -45,6 +45,12 @@ export interface View {
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const todayIso = () => isoDate(new Date());
+/** A real calendar date: the pattern alone lets 2026-13-45 through, which makes isoDate() throw. */
+const validDate = (d: string): boolean => {
+  if (!DATE_RE.test(d)) return false;
+  const t = new Date(d + 'T12:00:00');
+  return !isNaN(t.getTime()) && isoDate(t) === d;
+};
 
 function validPos(zoom: number, lat: number, lng: number): boolean {
   return [zoom, lat, lng].every(Number.isFinite) && Math.abs(lat) <= 85 && Math.abs(lng) <= 180;
@@ -80,7 +86,7 @@ export function parseHash(hash = location.hash): View | null {
   if (layers !== undefined && /^(-|[sbaonc]*)$/.test(layers)) {
     v.layers = layers === '-' ? '' : layers;
     // With layers given, a missing date means "today" (the sharer was on today).
-    v.date = DATE_RE.test(parts[4] ?? '') ? parts[4] : 'today';
+    v.date = validDate(parts[4] ?? '') ? parts[4] : 'today';
   }
   return v;
 }
@@ -174,7 +180,7 @@ function applyLayers(layers: string | undefined, notify: boolean): void {
   }
 }
 
-const resolveDate = (d: string | undefined): string => (d && DATE_RE.test(d) ? d : todayIso());
+const resolveDate = (d: string | undefined): string => (d && validDate(d) ? d : todayIso());
 
 /**
  * Before the layers are bound: set the map view, the layer checkboxes and the

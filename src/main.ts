@@ -52,7 +52,7 @@ import { state, type Sport } from './state';
 import { terrainAt } from './terrain/dem';
 import type { Picked, Region } from './types';
 import { registerServiceWorker } from './offline/download';
-import { NotStoredError, storedKeys } from './offline/dataCache';
+import { FRESH_EVENT, NotStoredError, storedKeys } from './offline/dataCache';
 import { renderDetail } from './ui/detail';
 import { initHistory } from './ui/history';
 import { initSeason } from './ui/season';
@@ -394,6 +394,12 @@ document.addEventListener('visibilitychange', onForeground);
 window.addEventListener('pageshow', (e) => e.persisted && onForeground());
 // Signal is back: replace stored copies with fresh data.
 window.addEventListener('online', () => showingStored && state.regions.length && go(state.date));
+// Fresh data that came in after a slow network had put the stored copy on screen.
+let freshTimer: ReturnType<typeof setTimeout> | undefined;
+window.addEventListener(FRESH_EVENT, () => {
+  clearTimeout(freshTimer);
+  freshTimer = setTimeout(() => showingStored && state.regions.length && go(state.date), 500);
+});
 // While open and visible, notice midnight and 16:00 without waiting for a reload.
 setInterval(() => document.visibilityState === 'visible' && state.regions.length && syncClock(), 60_000);
 

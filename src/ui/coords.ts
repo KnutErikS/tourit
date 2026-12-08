@@ -102,7 +102,8 @@ export function legacyCopy(text: string): boolean {
   const ta = document.createElement('textarea');
   ta.value = text;
   ta.setAttribute('readonly', '');
-  ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+  // 16px: iOS zooms the page in on focus of a smaller field (see app.css).
+  ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;font-size:16px';
   document.body.appendChild(ta);
   ta.select();
   let ok = false;

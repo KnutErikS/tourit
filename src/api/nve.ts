@@ -55,8 +55,10 @@ function parseWarnings(data: NveRegionSummaryRaw[], date: string): Map<number, W
     const list = reg.AvalancheWarningList ?? [];
     const w = list.find((x) => String(x.ValidFrom ?? '').slice(0, 10) === date) ?? list[0];
     if (!w) continue;
+    // 1–5 only: anything else (a new code, a typo) would index past DNAME/DANGER and throw.
+    const level = parseInt(String(w.DangerLevel), 10);
     byId.set(reg.Id, {
-      level: parseInt(String(w.DangerLevel), 10) || 0,
+      level: level >= 1 && level <= 5 ? level : 0,
       problems: (w.AvalancheProblems ?? []).map(parseProblem),
       w,
     });

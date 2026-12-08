@@ -96,7 +96,19 @@ export function storedCopy<T>(kind: Kind, key: string): Promise<Fetched<T> | nul
  * Fetch with `load`, store the answer, and fall back to the stored copy when
  * the network fails or is very slow.
  */
+/** Fresh answers that came in after the stored copy was shown: served to the next call for a while. */
+const lateFresh = new Map<string, { at: number; value: Fetched<unknown> }>();
+const LATE_MS = 120_000;
+/** Fired on window when fresh data arrives after a stored copy was shown, so the app can re-render. */
+export const FRESH_EVENT = 'tourit:fresh';
+
 export async function withStored<T>(kind: Kind, key: string, load: () => Promise<T>): Promise<Fetched<T>> {
+  const id = `${kind}:${key}`;
+  const late = lateFresh.get(id);
+  if (late) {
+    lateFresh.delete(id);
+    if (Date.now() - late.at < LATE_MS) return late.value as Fetched<T>;
+  }
   const fresh = load().then((data) => {
     void write(kind, key, data);
     return { data, savedAt: null } as Fetched<T>;
@@ -107,7 +119,18 @@ export async function withStored<T>(kind: Kind, key: string, load: () => Promise
     const first = await Promise.race([fresh, slow]);
     if (first !== 'slow') return first;
     // Bad signal: use the stored copy if there is one, otherwise keep waiting.
-    return (await read<T>(kind, key)) ?? (await fresh);
+    const stored = await read<T>(kind, key);
+    if (!stored) return await fresh;
+    // Show the fresh answer when it does come in (it used to be cached but never shown),
+    // and don't leave its failure as an unhandled rejection.
+    fresh.then(
+      (value) => {
+        lateFresh.set(id, { at: Date.now(), value });
+        if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(FRESH_EVENT, { detail: { kind, key } }));
+      },
+      () => {},
+    );
+    return stored;
   } catch (e) {
     const stored = await read<T>(kind, key);
     if (stored) return stored;

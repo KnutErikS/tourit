@@ -26,6 +26,15 @@ html,body{height:var(--app-h,100%)}
 :root{--safe-top:env(safe-area-inset-top,0px)}
 @media (display-mode:standalone){:root{--safe-top:calc(env(safe-area-inset-top,0px) + 10px)}}
 body{position:relative}
+/* iPhone: the page itself must never zoom. The map has its own pinch and double-tap zoom, but
+   iOS zooms the whole page on a double tap on a button (burger, coordinate chip, panel) and when
+   a form field under 16px gets focus, and in the Home Screen app nothing zooms it back out. The
+   page then stays enlarged and the controls on the right end up off the screen.
+   manipulation turns off double-tap zoom (Leaflet's touch-action:none on the map still wins there). */
+html{touch-action:manipulation}
+@media (pointer:coarse){
+  input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),select,textarea{font-size:16px!important}
+}
 body{background:var(--bg);color:var(--fg);font-family:var(--f-body),sans-serif;font-size:14px;overflow:hidden}
 /* The basemap tiles are partly transparent and designed for a light backdrop,
    so the map background stays light in both themes (only the panel goes dark). */

@@ -21,7 +21,8 @@ function portrait(): boolean {
 }
 
 function fit(): void {
-  const vw = window.innerWidth;
+  // Layout width: innerWidth shrinks while the page is zoomed in, which would drop --app-h.
+  const vw = document.documentElement.clientWidth || window.innerWidth;
   // Not laid out yet: keep what we have and wait for the next check.
   if (!vw) return;
   // innerHeight and the layout viewport (the root's clientHeight) don't always agree on
@@ -40,6 +41,11 @@ function fit(): void {
 }
 
 if (nav.standalone) {
+  // A pinch outside the map (on the panel or a button) zooms the whole page, and the Home
+  // Screen app has no browser UI to zoom it back out: the controls on the right stay off the
+  // screen. Block iOS's page-zoom gesture; the map's own pinch zoom uses touch events and
+  // keeps working.
+  document.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
   fit();
   for (const ev of ['resize', 'orientationchange', 'pageshow', 'load']) window.addEventListener(ev, fit);
   window.visualViewport?.addEventListener('resize', fit);
